@@ -1,5 +1,14 @@
 import { spawn } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+	chmodSync,
+	copyFileSync,
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	writeFileSync,
+} from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, expect, it } from "vitest";
@@ -117,6 +126,24 @@ it("runs the hook worker from an installed node_modules path", async () => {
 	await expect(runWorker(worker, [module, "prompt"], "{}", cwd, process.env)).resolves.toBe("prompt");
 });
 
+it.runIf(process.platform !== "win32")("runs the hook worker with Node when the host executable is pi", async () => {
+	const scratch = fileURLToPath(new URL("../../../.gdog/.scratch/", import.meta.url));
+	mkdirSync(scratch, { recursive: true });
+	const cwd = mkdtempSync(path.join(scratch, "packaged-pi-worker-"));
+	directories.push(cwd);
+	const host = path.join(cwd, "pi");
+	writeFileSync(host, "#!/bin/sh\necho 'Error: Unknown option: --require' >&2\nexit 1\n");
+	chmodSync(host, 0o755);
+	const worker = path.join(cwd, "quiet-worker.mjs");
+	writeFileSync(worker, 'process.stdout.write("done");\n');
+	const nodeExecPath = process.execPath;
+	process.execPath = host;
+	try {
+		await expect(runWorker(worker, ["prompt"], "{}", cwd, process.env)).resolves.toBe("done");
+	} finally {
+		process.execPath = nodeExecPath;
+	}
+});
 it.runIf(process.platform !== "win32")(
 	"ignores spawn reports left by earlier runs",
 	async () => {

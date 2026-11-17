@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
+import { nodeExecutable } from "./node-runtime.ts";
 import { adoptReportedChildren, killProcessTree, stopWatching, watchOwner } from "./process-supervision.ts";
 
 const preload = fileURLToPath(new URL("./spawn-report-preload.cjs", import.meta.url));
@@ -18,7 +19,7 @@ export function runWorker(
 		const isolateProcessGroup = process.platform !== "win32";
 		const reportDirectory = mkdtempSync(path.join(tmpdir(), "ppie-spawn-"));
 		const reportPath = path.join(reportDirectory, "spawn-report.ndjson");
-		const child = spawn(process.execPath, ["--require", preload, worker, ...args], {
+		const child = spawn(nodeExecutable(), ["--require", preload, worker, ...args], {
 			cwd,
 			env: { ...env, PPIE_SPAWN_REPORT_PATH: reportPath },
 			detached: isolateProcessGroup,

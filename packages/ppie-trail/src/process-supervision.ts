@@ -1,5 +1,6 @@
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { nodeExecutable } from "./node-runtime.ts";
 
 const watchdog = fileURLToPath(new URL("./owner-watchdog.mjs", import.meta.url));
 const owned = new Set<number>();
@@ -60,7 +61,7 @@ export function killProcessTree(pid: number, keep: ReadonlySet<number> = new Set
 }
 
 export function watchOwner(childPid: number, ownerPid = process.pid): void {
-	const child = spawn(process.execPath, [watchdog, String(childPid), String(ownerPid)], {
+	const child = spawn(nodeExecutable(), [watchdog, String(childPid), String(ownerPid)], {
 		detached: process.platform !== "win32",
 		stdio: "ignore",
 	});
