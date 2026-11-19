@@ -107,12 +107,20 @@ Off by default, because provider payloads contain prompt content. Enable per-run
 
 ### `Error: terminated` on long prompts
 
-A reverse proxy can close the connection while the server is still prefilling and sends no bytes. The server then aborts the request.
+While the server prefills a long prompt it sends no response bytes, and a proxy
+in front of it can expire the connection before the first token arrives.
 
-Fix: raise the proxy's idle limit for this route.
+Fix: raise the proxy's idle limit for the upstream response.
 
-- Caddy: `servers { timeouts { read_body_idle <duration> } }` in global options.
-- nginx: `proxy_read_timeout` and `proxy_send_timeout`.
+- Caddy: `write_idle` (1m default since 2.11.6) bounds how long the write to the
+  client may stall, which covers waiting on the upstream's first byte. Raise it
+  with `servers { timeouts { write_idle 10m } }` in global options, or per route
+  with the `timeouts` directive (`write_timeout`); `-1s` disables it.
+  `read_body_idle` governs the client's upload, not this stall.
+- nginx: `proxy_read_timeout` (60s default) bounds the gap between two successive
+  reads from the upstream, so a silent prefill longer than it closes the
+  connection. `proxy_send_timeout` only matters if the upstream is slow to accept
+  the request body.
 
 Other proxies and tunnels have equivalent idle settings.
 
