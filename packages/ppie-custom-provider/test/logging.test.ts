@@ -204,9 +204,8 @@ describe("discovery failure adapter", () => {
 		expect(contents).toContain("connect ECONNREFUSED 127.0.0.1:1234");
 	});
 
-	// Following PPMONO-10: the adapter resolves the flag and cwd during
-	// registration, so a refresh after session replacement must not reach back
-	// through the extension API.
+	// The adapter resolves the flag and cwd during registration, so a refresh
+	// after session replacement must not reach back through the extension API.
 	it("reports without dereferencing the registered extension API", async () => {
 		vi.stubGlobal(
 			"fetch",

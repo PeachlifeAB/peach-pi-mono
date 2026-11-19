@@ -126,10 +126,11 @@ Other proxies and tunnels have equivalent idle settings.
 
 ## Reference material
 
-`src/examples/api-coverage.ts` and `src/delegating-provider.ts` are unregistered. They
-describe a fictional gateway and exist to keep pi's wider extension API surface visible
-and typechecked. That covers every `thinkingFormat` value, every `Api` type, the legacy and canonical
-OAuth surfaces, and a delegating `streamSimple`. Read the notes at the top of each file
-before copying them into a real provider.
+`test/api-coverage/` and `reference/` are unregistered. They describe a fictional
+gateway and exist to keep pi's wider extension API surface visible and typechecked:
+every `thinkingFormat` value, every `Api` type, the legacy and canonical OAuth
+surfaces, a delegating `streamSimple`, and command, tool, UI and misc `ExtensionAPI`
+coverage. Read the notes at the top of each file before copying them into a real
+provider.
 
 Design decisions are recorded in `docs/adr/`.

@@ -25,7 +25,7 @@ import type { ExtensionAPI, ProviderModelConfig } from "@earendil-works/pi-codin
  * deleting keeps it readable and typechecked in-repo. Gating it behind an
  * environment variable was considered and rejected: that would have kept the
  * competing proxy-token cache described below shipping and reachable, which is
- * exactly what the ADRs cited here forbid. See PPMONO-7.
+ * exactly what the ADRs cited here forbid.
  *
  * This describes a fictional gateway (`gateway.example.com`, a made-up client
  * id, invented token endpoints) and exists to keep the PKCE flow, the legacy vs

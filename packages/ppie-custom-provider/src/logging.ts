@@ -12,7 +12,7 @@ import type { OpenAIProviderConfig } from "./config.ts";
  * debugging tool for the providers registered by this package.
  *
  * Logging is opt-in, because provider requests carry prompt content. Enable it
- * either per-run with the `--ppie-custom-provider-log` flag (registered in `misc.ts`) or
+ * either per-run with the `--ppie-custom-provider-log` flag (registered by `index.ts`) or
  * persistently with `log.enabled` in `openai-provider.json`; output lands in
  * `.pi/provider-payload.log`:
  *
