@@ -39,8 +39,8 @@
 		"dependency-cruiser": "catalog:",
 		"husky": "catalog:",
 		"knip": "catalog:",
-		"lint-staged": "17.6.0",
-		"syncpack": "15.3.3",
+		"lint-staged": "17.6.2",
+		"syncpack": "15.3.4",
 		"tsx": "catalog:",
 		"typescript": "catalog:",
 		"vitest": "catalog:"
