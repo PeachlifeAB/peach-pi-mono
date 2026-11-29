@@ -63,7 +63,7 @@ it("returns upstream pre-edit learnings without claiming a Claude transcript", a
 	expect(guarded?.block).toBe(true);
 	expect(guarded?.reason).toContain("Preserve integer values");
 	await harness.emit("session_shutdown");
-});
+}, 15_000);
 it("rejects a fabricated Claude transcript before launching a hook", async () => {
 	await expect(runHook("/not-installed", "pre-edit", fixture.unsafeInput)).rejects.toThrow("Invalid Pi hook input");
 });

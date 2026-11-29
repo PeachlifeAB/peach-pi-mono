@@ -27,6 +27,37 @@ describe("Pi hook lifecycle", () => {
 		expect(calls.every((call) => !("transcript_path" in call.input))).toBe(true);
 	});
 
+	it("uses systemPromptOptions.sections for standing session guidance and message for per-turn context", async () => {
+		const { harness } = integration({
+			"session-start": { context: "standing guidance" },
+			prompt: { context: "turn-1 prompt guidance" },
+		});
+		await harness.emit("session_start");
+		await harness.emit("input", { text: "update values", source: "interactive" });
+		const sections1: Record<string, string> = {};
+		const res1 = await harness.emit("before_agent_start", {
+			prompt: "update values",
+			systemPrompt: "base",
+			systemPromptOptions: { sections: sections1 },
+		});
+		expect(res1?.systemPrompt).toBeUndefined();
+		expect(sections1.trail_session).toBe("standing guidance");
+		expect(res1?.message).toEqual({
+			customType: "trail-context",
+			content: "turn-1 prompt guidance",
+			display: false,
+		});
+
+		// Turn 2: standing guidance remains identical in sections without forcing systemPrompt
+		const sections2: Record<string, string> = {};
+		const res2 = await harness.emit("before_agent_start", {
+			systemPrompt: "base",
+			systemPromptOptions: { sections: sections2 },
+		});
+		expect(res2).toBeUndefined();
+		expect(sections2.trail_session).toBe("standing guidance");
+	});
+
 	it("blocks a shell command when upstream denies it", async () => {
 		const { harness } = integration({ "pre-bash": { block: "run trail check" } });
 		await harness.emit("session_start");

@@ -125,15 +125,32 @@ export function createHookEvents(pi: ExtensionAPI, current: () => HookBridge | u
 				failure(ctx, error);
 			}
 		},
-		async beforeAgent(prompt: string | undefined, systemPrompt: string, ctx: ExtensionContext) {
+		async beforeAgent(
+			event: { prompt?: string; systemPrompt: string; systemPromptOptions?: { sections?: Record<string, string> } },
+			ctx: ExtensionContext,
+		) {
+			const sections =
+				event.systemPromptOptions && "sections" in event.systemPromptOptions
+					? event.systemPromptOptions.sections
+					: undefined;
 			try {
-				if (!prepared && prompt !== undefined) await current()?.prompt({ ...input(ctx), prompt });
+				if (!prepared && event.prompt !== undefined)
+					await current()?.prompt({ ...input(ctx), prompt: event.prompt });
 				prepared = false;
 				notices(ctx);
+				if (sections) {
+					const standing = current()?.sessionGuidance();
+					if (standing) sections.trail_session = standing;
+					const turnText = current()?.takeTurnContext();
+					if (turnText) return { message: { customType: "trail-context", content: turnText, display: false } };
+					return;
+				}
 				const text = current()?.takeContext();
-				if (text) return { systemPrompt: `${systemPrompt}\n\n${text}` };
+				if (text) return { systemPrompt: `${event.systemPrompt}\n\n${text}` };
 			} catch (error) {
-				return { systemPrompt: `${systemPrompt}\n\n${failure(ctx, error)}` };
+				const message = failure(ctx, error);
+				if (sections) return { message: { customType: "trail-context", content: message, display: false } };
+				return { systemPrompt: `${event.systemPrompt}\n\n${message}` };
 			}
 		},
 		async afterTool(event: ToolEvent, ctx: ExtensionContext) {

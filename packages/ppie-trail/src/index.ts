@@ -35,6 +35,7 @@ export default function (
 
 	let session: any = { injectedPointers: [], nudges: 0 };
 	let oriented = false;
+	let orientationBlock: string | null = null;
 	let buildFailed = false;
 	let activeScope: string | null = null;
 
@@ -81,6 +82,7 @@ export default function (
 		totalTokensSaved = 0;
 		session = { injectedPointers: [], nudges: 0 };
 		oriented = false;
+		orientationBlock = null;
 		activeScope = null;
 		updateStatusline(ctx);
 		const cwd = ctx?.cwd || process.cwd();
@@ -115,40 +117,49 @@ export default function (
 	});
 
 	pi.on("before_agent_start", async (event: any, ctx: any) => {
-		if (upstream) return upstreamEvents.beforeAgent(event.prompt, event.systemPrompt, ctx);
+		if (upstream) return upstreamEvents.beforeAgent(event, ctx);
 		const cwd = ctx?.cwd || process.cwd();
 
 		updateStatusline(ctx);
 		if (!trailFormat || !fs.existsSync(indexPath(cwd))) return;
-		const blocks: string[] = [];
+		const sections =
+			event?.systemPromptOptions && "sections" in event.systemPromptOptions
+				? event.systemPromptOptions.sections
+				: undefined;
+		let firstOrientation: string | null = null;
 		if (!oriented) {
 			oriented = true;
 			try {
 				const index = fs.readFileSync(indexPath(cwd), "utf8");
-				blocks.push(
-					trailFormat.formatOrientation(
-						index,
-						undefined,
-						staleBanner(cwd),
-						0,
-						false,
-						"",
-						path.relative(cwd, trailDir(cwd)),
-					),
+				orientationBlock = trailFormat.formatOrientation(
+					index,
+					undefined,
+					staleBanner(cwd),
+					0,
+					false,
+					"",
+					path.relative(cwd, trailDir(cwd)),
 				);
+				firstOrientation = orientationBlock;
 			} catch {}
 		}
+		let pack: string | null = null;
 		const prompt = String(event?.prompt ?? "").trim();
 		if (prompt.length >= MIN_PROMPT_CHARS) {
 			const scope = activeScope ? ["--in", activeScope] : [];
 			const res = await runTrail(cwd, ["ask", prompt, cwd, "--json", "-n", "3", ...scope]);
 			if (res?.stdout) {
 				try {
-					const pack = trailFormat.relevantRetrieval(JSON.parse(res.stdout), session);
-					if (pack) blocks.push(pack);
+					pack = trailFormat.relevantRetrieval(JSON.parse(res.stdout), session) || null;
 				} catch {}
 			}
 		}
+		if (sections) {
+			if (orientationBlock) sections.trail_orientation = orientationBlock;
+			if (pack) return { message: { customType: "trail-retrieval", content: pack, display: false } };
+			return;
+		}
+		const blocks = [firstOrientation, pack].filter(Boolean);
 		if (!blocks.length) return;
 		return { systemPrompt: `${event.systemPrompt}\n\n${blocks.join("\n\n")}` };
 	});
