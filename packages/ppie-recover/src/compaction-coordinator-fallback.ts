@@ -73,7 +73,7 @@ export function createCoordinatorFallback(
 				unavailable({
 					kind: "not-authorized",
 					error: new Error(
-						"compaction required but no compaction was observed within bounded wait; ppie-recover compaction is not authorized (forced disabled, dynamic ratio not reached)",
+						"compaction required but no compaction was observed within bounded wait; ppie-recover compaction is not authorized (forced compaction is off or its attempt budget is exhausted)",
 					),
 				});
 				return;

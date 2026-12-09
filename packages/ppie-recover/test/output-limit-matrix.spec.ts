@@ -12,14 +12,16 @@ const cost = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 };
 const CONTEXT_WINDOW = 74_000;
 const RECORDED_USAGE = { input: 756, cacheRead: 69_632, output: 1 };
 
-function policyFor(mode: "forced" | "dynamic") {
+function policyFor(mode: "unauthorized" | "dynamic") {
 	return resolveRetryPolicy({
 		memory_overflow_protection: {
 			compaction:
-				mode === "forced"
+				mode === "unauthorized"
 					? {
+							// No trigger enabled: fallbackCompactionMaxAttempts resolves to 0 —
+							// the pre-authorization contract that length-stop-compaction-authorization.test.ts pairs with.
 							enabled: true,
-							forced: { enabled: true, max_attempts: 2, wait_seconds_before_first_attempt: 0 },
+							forced: { enabled: false },
 							dynamic: { enabled: false },
 						}
 					: {
@@ -54,7 +56,7 @@ async function flush() {
 }
 
 function harness(
-	mode: "forced" | "dynamic",
+	mode: "unauthorized" | "dynamic",
 	sequence: readonly AssistantMessage[],
 	outputBudget: Readonly<Record<string, number>>,
 ) {
@@ -113,8 +115,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-test("forced recovery does not compact or dispatch a clamped request after length-only pressure", async () => {
-	const { agent, provider, compactions } = harness("forced", [scripted("length"), scripted("length")], {
+test("unauthorized recovery does not compact or dispatch a clamped request after length-only pressure", async () => {
+	const { agent, provider, compactions } = harness("unauthorized", [scripted("length"), scripted("length")], {
 		max_tokens: 1,
 	});
 	await agent.prompt("start");
@@ -135,7 +137,7 @@ test("dynamic recovery does not dispatch a clamped request before context reduct
 
 test("Responses stale one-token budget is repaired without compaction", async () => {
 	const { agent, provider, compactions } = harness(
-		"forced",
+		"unauthorized",
 		[scripted("error", "incomplete.max_tokens"), scripted("stop")],
 		{ max_output_tokens: 1 },
 	);

@@ -3,6 +3,7 @@ import type { CompactionOutcome } from "./compact.ts";
 import type { createCompactionCoordinator } from "./compaction-coordinator.ts";
 import { debugLog } from "./debug-log.ts";
 import { classifyError } from "./error-classifier.ts";
+import { createFallbackCompactionBudget } from "./fallback-compaction-budget.ts";
 import type { EmergencyPruner, NotifyLevel, OverflowRecoveryState } from "./overflow-recovery-types.ts";
 import type { CompactionFailureOutcome, CompactionIdentity } from "./recovery-chain.ts";
 import type { RecoveryChainDriver } from "./recovery-chain-driver.ts";
@@ -47,6 +48,7 @@ export function createOverflowCompaction(options: {
 		compactionStallRetryMs,
 		createCurrentRequestCheck,
 	} = options;
+	const fallbackBudget = createFallbackCompactionBudget(state, fallbackCompactionMaxAttempts);
 
 	const finishObserved = (continuationOwner: "core" | "ppie-recover"): void => {
 		const identity = state.externalCompactionIdentity ?? state.ownedCompactionIdentity;
@@ -146,15 +148,7 @@ export function createOverflowCompaction(options: {
 		if (isMemoryGuard) {
 			notify("Recoverable provider memory pressure; waiting for compaction before retry.", "warning");
 		}
-		// The wait before forcing is a compaction concern with its own key; it was
-		// previously borrowed from the caller's retry delay. While it runs the
-		// coordinator defers to any compaction another party has already started.
-		//
-		// Whether to defer at all stays keyed on the caller naming a delay: the
-		// configured wait supplies a duration, never the decision. Keying the
-		// branch on the resolved value instead would send every caller down the
-		// agent-settled path whenever compaction is disabled, since the master
-		// switch resolves this wait to zero.
+		// An explicit retry delay selects immediate scheduling; the configured wait only supplies a duration.
 		const waitMs = requestOptions.retryDelayMs ?? forcedCompactionWaitMs();
 		const endWait = ctx ? waitStatus(ctx, waitMs, requestOptions.errorMessage) : undefined;
 		const result = coordinator.request({
@@ -171,7 +165,12 @@ export function createOverflowCompaction(options: {
 			isCurrent: createCurrentRequestCheck(),
 			compact: mayInvokeFallback
 				? () => {
-						if (!isMemoryGuard) state.contextFallbackCompactionAttempts++;
+						if (!isMemoryGuard && !fallbackBudget.consume(ctx).allowed) {
+							return Promise.resolve({
+								kind: "failed" as const,
+								error: new Error("Fallback compaction budget exhausted"),
+							});
+						}
 						requestOptions.onCompactionInvoke?.();
 						return ctx
 							? compact(ctx)
@@ -244,5 +243,7 @@ export function createOverflowCompaction(options: {
 		onCompactionStart,
 		onProviderProgress,
 		resetTurn,
+		consumeCompactionAttempt: fallbackBudget.consume,
+		peekCompactionAttempt: fallbackBudget.peek,
 	};
 }

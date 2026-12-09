@@ -27,3 +27,14 @@ export function enabledOverflowPolicy(maxAttempts = 5) {
 }
 
 export const ENABLED_OVERFLOW_POLICY = enabledOverflowPolicy();
+// Length-stop tests that pin the pre-authorization contract need the fallback
+// compaction budget at zero so length stops stay un-authorized to self-compact.
+export function fallbackCompactionOffPolicy(maxAttempts = 5) {
+	return resolveRetryPolicy({
+		retry: { max_attempts: maxAttempts, smart_overrides: incidentOverrides },
+		memory_overflow_protection: {
+			compaction: { enabled: true, forced: { enabled: false } },
+			prune: { enabled: true },
+		},
+	});
+}

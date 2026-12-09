@@ -29,7 +29,14 @@ const buildRecovery = (overrides: { compact?: () => Promise<CompactionOutcome> }
 		isCurrent: () => true,
 	});
 
-test("context-overflow tracking alone never arms memory-only payload trimming", () => {
+// The dead-end this pins shut (live incident 2026-12-09, session 01a25b11):
+// pi cannot compact a session whose single oversized message swallows the
+// keep-recent budget ("Nothing to compact (session too small)"), so the
+// context-overflow path's compaction lever is unavailable. The emergency-prune
+// budget is the remaining reduction lever: arming it at classification time is
+// what turns the next provider request into a trimmed retry instead of a replay
+// of the identical 400.
+test("context-overflow rejection arms the emergency-prune budget: the next context hook trims to fit the window", () => {
 	const recovery = buildRecovery();
 	const ctx = { getContextUsage: () => ({ contextWindow: 1000 }) } as unknown as ExtensionContext;
 	const messages = [
@@ -39,9 +46,16 @@ test("context-overflow tracking alone never arms memory-only payload trimming", 
 	const error = "400 Prompt too long: 2000 tokens exceeds max context window of 1000 tokens";
 
 	recovery.classifyAndTrack(error);
-	assert.equal(recovery.beforeContext({ messages }, ctx), undefined);
+	const pruned = recovery.beforeContext({ messages }, ctx) as { messages?: Array<{ content?: string }> } | undefined;
+	assert.ok(
+		pruned,
+		"a context-overflow rejection must arm the trim lever — without it an untrimmable retry replays the identical 400",
+	);
+	assert.ok(
+		JSON.stringify(pruned.messages).length < JSON.stringify(messages).length,
+		"the armed budget must actually shrink the outgoing context, not just exist",
+	);
 });
-
 test("classifyAndTrack records an unclassified transient fallthrough, not an explicit transport error", () => {
 	const recovery = buildRecovery();
 

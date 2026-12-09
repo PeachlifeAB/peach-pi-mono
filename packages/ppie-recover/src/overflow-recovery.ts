@@ -47,7 +47,7 @@ export function createOverflowRecovery(options: OverflowRecoveryOptions) {
 		notify,
 		terminal,
 	});
-	const classification = createOverflowClassification({ state });
+	const classification = createOverflowClassification({ state, pruner });
 	const compaction = createOverflowCompaction({
 		state,
 		pruner,
@@ -106,6 +106,8 @@ export function createOverflowRecovery(options: OverflowRecoveryOptions) {
 		beforeContext: payload.beforeContext,
 		beforeProviderRequest: payload.beforeProviderRequest,
 		classifyAndTrack: classification.classifyAndTrack,
+		consumeCompactionAttempt: compaction.consumeCompactionAttempt,
+		peekCompactionAttempt: compaction.peekCompactionAttempt,
 		hasActiveMemoryGuardChain,
 		hasPendingCoreDefer,
 		listUnclassifiedErrors: classification.listUnclassifiedErrors,

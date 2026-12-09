@@ -39,7 +39,7 @@ import {
 } from "./fakes/real-agent-harness.ts";
 import { recoveryScenarios } from "./fakes/recovery-scenarios.ts";
 import { registerRetryAgentForSessionManager } from "./fakes/retry-agent.ts";
-import { ENABLED_OVERFLOW_POLICY, enabledOverflowPolicy } from "./fakes/retry-policy.ts";
+import { ENABLED_OVERFLOW_POLICY, enabledOverflowPolicy, fallbackCompactionOffPolicy } from "./fakes/retry-policy.ts";
 import { fakeAssistantSessionEntry } from "./fakes/session-entry.ts";
 
 const CORE_TERMINAL_OVERFLOW_FAILURE =
@@ -100,7 +100,10 @@ describe("retry(pi) real public interface via real Agent", () => {
 	});
 
 	test("length-only pressure does not force compact after the recovery wait", async () => {
-		const { agent, provider, ctxCore } = harness([recoveryScenarios.tinyLengthStops[0], cleanStop()]);
+		const { agent, provider, ctxCore } = harness(
+			[recoveryScenarios.tinyLengthStops[0], cleanStop()],
+			fallbackCompactionOffPolicy(),
+		);
 
 		await promptOnce(agent);
 		await vi.advanceTimersByTimeAsync(20_000);
@@ -249,7 +252,10 @@ describe("retry(pi) real public interface via real Agent", () => {
 	});
 
 	test("a compaction completed before a length-only stop cannot authorize a retry", async () => {
-		const { agent, provider, pi, ctx, ctxCore } = harness([recoveryScenarios.tinyLengthStops[0], cleanStop()]);
+		const { agent, provider, pi, ctx, ctxCore } = harness(
+			[recoveryScenarios.tinyLengthStops[0], cleanStop()],
+			fallbackCompactionOffPolicy(),
+		);
 
 		emitCompactionComplete(pi, ctx, "manual");
 		await promptOnce(agent);
@@ -262,7 +268,10 @@ describe("retry(pi) real public interface via real Agent", () => {
 	});
 
 	test("length-only pressure yields without retry, compaction, or trimming", async () => {
-		const { agent, provider, ctxCore } = harness([recoveryScenarios.tinyLengthStops[0], cleanStop()]);
+		const { agent, provider, ctxCore } = harness(
+			[recoveryScenarios.tinyLengthStops[0], cleanStop()],
+			fallbackCompactionOffPolicy(),
+		);
 
 		await promptOnce(agent);
 		await vi.advanceTimersByTimeAsync(20_000);
@@ -278,7 +287,7 @@ describe("retry(pi) real public interface via real Agent", () => {
 	test("length-only output pressure yields once without stopping the turn", async () => {
 		const { agent, provider, pi, ctx, ctxCore } = harness(
 			[recoveryScenarios.tinyLengthStops[0]],
-			enabledOverflowPolicy(2),
+			fallbackCompactionOffPolicy(2),
 		);
 		await promptOnce(agent);
 		await vi.advanceTimersByTimeAsync(20_000);
@@ -302,7 +311,14 @@ describe("retry(pi) real public interface via real Agent", () => {
 		).toHaveLength(1);
 	});
 
-	test("context overflow never arms memory-only trimming in the context hook", () => {
+	// Dead-end pin (live incident 2026-12-09, session 01a25b11): pi cannot
+	// compact a session whose single oversized message swallows the
+	// keep-recent budget ("Nothing to compact (session too small)"), so the
+	// context-overflow path needs its own reduction lever. classifyAndTrack
+	// arms the emergency-prune budget on every context_overflow rejection;
+	// the context hook then trims the outgoing messages to fit the window.
+	// Without the arm, the retry replays the identical 400 forever.
+	test("context overflow arms the emergency-prune budget: the context hook trims the oversized payload", () => {
 		const { pi, ctx, ctxCore } = harness([cleanStop()]);
 		ctxCore.contextWindow = 97_000;
 		pi.emit(
@@ -317,10 +333,11 @@ describe("retry(pi) real public interface via real Agent", () => {
 			{ role: "user", content: "latest user stays useful" },
 		];
 
-		const result = pi.emitAndGetResult<{ messages?: unknown[] }>("context", { messages }, ctx);
+		const result = pi.emitAndGetResult<{ messages?: Array<{ content?: string }> }>("context", { messages }, ctx);
 
-		expect(result).toBeUndefined();
-		expect(ctxCore.ui.notifications.some((n) => n.message.includes("Emergency-pruned"))).toBe(false);
+		expect(result).toBeDefined();
+		expect(JSON.stringify(result?.messages).length).toBeLessThan(JSON.stringify(messages).length);
+		expect(ctxCore.ui.notifications.some((n) => n.message.includes("Emergency-pruned"))).toBe(true);
 	});
 
 	test("does not self-drive after an overflow compaction core is already retrying (willRetry:true)", async () => {
@@ -425,7 +442,11 @@ describe("retry(pi) real public interface via real Agent", () => {
 		expect(lastAssistantStop(agent)).toBe("stop");
 	});
 
-	test("context fallback failure continues the bounded retry without memory trimming", async () => {
+	// Dead-end pin (live incident 2026-12-09): when fallback compaction cannot
+	// help ("Nothing to compact (session too small)"), the bounded retry must
+	// carry an emergency-pruned payload — an untrimmed retry replays the
+	// identical 400 until the retry budget dies.
+	test("context fallback failure continues the bounded retry with an emergency-pruned payload", async () => {
 		const { agent, provider, ctxCore } = harness([errorMessage(recoveryScenarios.fallbackOverflow), cleanStop()]);
 		ctxCore.contextWindow = 112_000;
 		expect(recoveryScenarios.tinyLengthStops[0].stopReason).toBe("length");
@@ -441,7 +462,7 @@ describe("retry(pi) real public interface via real Agent", () => {
 
 		expect(provider.requests).toHaveLength(2);
 		expect(lastAssistantStop(agent)).toBe("stop");
-		expect(ctxCore.ui.notifications.some((n) => n.message.includes("Emergency-pruned"))).toBe(false);
+		expect(ctxCore.ui.notifications.some((n) => n.message.includes("Emergency-pruned"))).toBe(true);
 	});
 
 	test("marginal context_overflow on a real, organically large Agent history: the retry must actually succeed, not just shrink the payload by SOME amount", async () => {
@@ -513,7 +534,7 @@ describe("retry(pi) real public interface via real Agent", () => {
 	// retry.ts only handles stopReason error/aborted/length, so this success-coded
 	// useless continuation is treated as done and no recovery runs.
 	test("prior length stops do not authorize recovery compaction for a tiny success-coded stop", async () => {
-		const { agent, provider, ctxCore } = harness([tinyStopI(), cleanStop()]);
+		const { agent, provider, ctxCore } = harness([tinyStopI(), cleanStop()], fallbackCompactionOffPolicy());
 		ctxCore.branch = [
 			fakeAssistantSessionEntry({ content: [{ type: "text", text: "\nThe" }], stopReason: "length" }),
 			fakeAssistantSessionEntry({ content: [{ type: "text", text: "\nThe" }], stopReason: "length" }),
@@ -529,7 +550,10 @@ describe("retry(pi) real public interface via real Agent", () => {
 	});
 
 	test("agent_end alone does not authorize tiny-stop recovery compaction", async () => {
-		const { agent, provider, pi, ctx, ctxCore } = harness([tinyStopI(), tinyStopI(), cleanStop()]);
+		const { agent, provider, pi, ctx, ctxCore } = harness(
+			[tinyStopI(), tinyStopI(), cleanStop()],
+			fallbackCompactionOffPolicy(),
+		);
 		ctxCore.branch = [
 			fakeAssistantSessionEntry({ content: [{ type: "text", text: "\nThe" }], stopReason: "length" }),
 		];
@@ -593,7 +617,7 @@ describe("retry(pi) real public interface via real Agent", () => {
 	});
 
 	test("length-only stop never invokes a compaction callback that could hang", async () => {
-		const { agent, provider, ctxCore } = harness([tinyStopI(), cleanStop()]);
+		const { agent, provider, ctxCore } = harness([tinyStopI(), cleanStop()], fallbackCompactionOffPolicy());
 		ctxCore.branch = [
 			fakeAssistantSessionEntry({ content: [{ type: "text", text: "\nThe" }], stopReason: "length" }),
 		];

@@ -81,8 +81,14 @@ export function classifyContextPressure(ctx: ExtensionContext, message: MessageS
 
 	const remaining = contextWindow - totalTokens;
 	const modelMaxTokens = (ctx.model as { maxTokens?: number } | undefined)?.maxTokens;
-	if (typeof modelMaxTokens !== "number" || modelMaxTokens <= 0) return "unknown";
-	return remaining > modelMaxTokens ? "has-headroom" : "needs-compaction";
+	// A model registered with no declared output ceiling (maxTokens 0) sends no
+	// request cap, so the server's own setting governs and is unknown here. The
+	// continuation must at least be able to repeat what the truncated response
+	// produced, so that output stands in for the ceiling.
+	const requiredOutputTokens =
+		typeof modelMaxTokens === "number" && modelMaxTokens > 0 ? modelMaxTokens : usage.output;
+	if (typeof requiredOutputTokens !== "number" || requiredOutputTokens <= 0) return "unknown";
+	return remaining > requiredOutputTokens ? "has-headroom" : "needs-compaction";
 }
 
 export function planLengthRecovery(input: {

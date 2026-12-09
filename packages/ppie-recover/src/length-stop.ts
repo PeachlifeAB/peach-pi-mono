@@ -31,13 +31,15 @@ type LengthStopHandlerOptions = {
 	notify: (message: string, level?: NotifyLevel) => void;
 	terminal: (ctx: ExtensionContext, message: string, cause?: RecoveryStopCause) => void;
 	compact: (ctx: ExtensionContext) => Promise<CompactionOutcome>;
+	consumeCompactionAttempt: (ctx: ExtensionContext) => RecoveryBudgetDecision;
 	consumeRecoveryAttempt: () => RecoveryBudgetDecision;
-	peekRecoveryAttempt?: () => { attempt: number; limit: number };
+	peekCompactionAttempt?: (ctx: ExtensionContext) => { attempt: number; limit: number };
 	coordinator: ReturnType<typeof createCompactionCoordinator>;
 	getOverflowRetryDelayMs: () => number;
 	getCompactionWarningMs: () => number | undefined;
 	getCompactionStallCheckMs: () => number;
 	getCompactionStallRetryMs: () => number;
+	getFallbackCompactionMaxAttempts: () => number;
 	isCurrent?: () => boolean;
 	createRequestIsCurrent?: () => () => boolean;
 	regenerateLengthOverflow: () => void;
@@ -55,13 +57,15 @@ export function createLengthStopHandler({
 	notify,
 	terminal,
 	compact,
+	consumeCompactionAttempt,
 	consumeRecoveryAttempt,
-	peekRecoveryAttempt,
+	peekCompactionAttempt,
 	coordinator,
 	getOverflowRetryDelayMs,
 	getCompactionWarningMs,
 	getCompactionStallCheckMs,
 	getCompactionStallRetryMs,
+	getFallbackCompactionMaxAttempts,
 	isCurrent = () => true,
 	createRequestIsCurrent,
 	regenerateLengthOverflow,
@@ -71,7 +75,7 @@ export function createLengthStopHandler({
 	let pendingLengthOverflowRetry = false;
 	let recoveryGeneration = 0;
 	const createCurrentRequestCheck = createRequestIsCurrent ?? (() => isCurrent);
-	const consumeBudgetOrStop = (ctx: ExtensionContext) => {
+	const consumeRetryOrStop = (ctx: ExtensionContext) => {
 		const decision = consumeRecoveryAttempt();
 		if (decision.allowed) return true;
 		terminal(
@@ -133,7 +137,7 @@ export function createLengthStopHandler({
 				pendingLengthOverflowRetry = false;
 				return true;
 			};
-			const compactionAuthorized = false;
+			const compactionAuthorized = getFallbackCompactionMaxAttempts() > 0;
 			let tokensBeforeCompact: number | undefined;
 			let invokedFallback = false;
 			const result = coordinator.request({
@@ -149,6 +153,13 @@ export function createLengthStopHandler({
 				requiresObservedCompaction: plan === "compact-then-follow-up",
 				compact: compactionAuthorized
 					? () => {
+							const decision = consumeCompactionAttempt(ctx);
+							if (!decision.allowed) {
+								return Promise.resolve({
+									kind: "failed" as const,
+									error: new Error("Fallback compaction budget exhausted"),
+								});
+							}
 							invokedFallback = true;
 							tokensBeforeCompact = usageTokens(ctx);
 							return compact(ctx);
@@ -162,7 +173,7 @@ export function createLengthStopHandler({
 					if (plan === "compact-then-follow-up") {
 						if (cause.kind !== "compaction-completed")
 							return terminal(ctx, "Output-limit follow-up stopped: no compaction was observed.");
-						if (!consumeBudgetOrStop(ctx)) return;
+						if (!invokedFallback && !consumeRetryOrStop(ctx)) return;
 						sendLengthFollowUp(ctx);
 						return;
 					}
@@ -172,7 +183,7 @@ export function createLengthStopHandler({
 						cause.kind === "compaction-completed",
 					);
 					if (stop) return terminal(ctx, stop);
-					if (!consumeBudgetOrStop(ctx)) return;
+					if (!invokedFallback && !consumeRetryOrStop(ctx)) return;
 					if (invokedFallback) {
 						armOutputHeadroomRestore();
 					}
@@ -206,7 +217,7 @@ export function createLengthStopHandler({
 			});
 			if (result !== "accepted") return;
 			pendingLengthOverflowRetry = true;
-			setStatus(ctx, `⏳ waiting for compaction${attemptSuffix(peekRecoveryAttempt?.())}`, { sticky: true });
+			setStatus(ctx, `⏳ waiting for compaction${attemptSuffix(peekCompactionAttempt?.(ctx))}`, { sticky: true });
 			notify(
 				plan === "compact-then-follow-up"
 					? "Output limit reached with reasoning progress; waiting for compaction before follow-up…"
@@ -215,7 +226,7 @@ export function createLengthStopHandler({
 			);
 			return;
 		}
-		if (!consumeBudgetOrStop(ctx)) return;
+		if (!consumeRetryOrStop(ctx)) return;
 		sendLengthFollowUp(ctx);
 	};
 
