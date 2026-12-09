@@ -222,4 +222,22 @@ describe("discovery failure adapter", () => {
 
 		expect(logContents(cwd)).toContain("discovery_failed");
 	});
+	// The ticket's "never silently discover a cap": a listing with no output
+	// ceiling must produce a visible record, not silence.
+	it("records that no request cap is sent when the listing declares none", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async () => ({
+				ok: true,
+				json: async () => ({ data: [{ id: "a", name: "Model A", context_window: 8192 }] }),
+			})),
+		);
+		const { cwd, provider } = await registerInTempCwd(true);
+
+		await provider.refreshModels?.({ allowNetwork: true, publish, signal: new AbortController().signal, credential });
+
+		const contents = logContents(cwd);
+		expect(contents).toContain("output_cap_deferred_to_server");
+		expect(contents).toContain("no request max_tokens is sent");
+	});
 });

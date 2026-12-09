@@ -213,7 +213,9 @@ describe("refreshModels", () => {
 	});
 
 	it("populates the catalog from the server listing", async () => {
-		fetchMock.mockResolvedValue(modelsResponse([{ id: "a", name: "Model A", context_window: 8192 }]));
+		fetchMock.mockResolvedValue(
+			modelsResponse([{ id: "a", name: "Model A", context_window: 8192, max_tokens: 8192 }]),
+		);
 		const provider = createOpenAIProvider(config());
 
 		await provider.refreshModels?.(
@@ -223,6 +225,17 @@ describe("refreshModels", () => {
 		expect(provider.getModels?.()).toEqual([
 			expect.objectContaining({ id: "a", name: "Model A", contextWindow: 8192, maxTokens: 8192 }),
 		]);
+	});
+
+	it("registers no output ceiling when the listing declares none, so no request cap overrides the server's setting", async () => {
+		fetchMock.mockResolvedValue(modelsResponse([{ id: "a", name: "Model A", context_window: 8192 }]));
+		const provider = createOpenAIProvider(config());
+
+		await provider.refreshModels?.(
+			refreshContext({ allowNetwork: true, credential: credential("http://server:1234/v1") }),
+		);
+
+		expect(provider.getModels?.()).toEqual([expect.objectContaining({ id: "a", contextWindow: 8192, maxTokens: 0 })]);
 	});
 
 	it("prefers the server URL stored with the credential over the config default", async () => {

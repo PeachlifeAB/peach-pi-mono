@@ -139,11 +139,31 @@ export function createOpenAIProviderController(
 	config: OpenAIProviderConfig,
 	reportDiscoveryFailure?: DiscoveryFailureSink,
 	readCredential: StoredCredentialReader = defaultCredentialReader,
+	report?: (label: string, body: unknown) => void,
 ): OpenAIProviderController {
 	let models: readonly Model<"openai-completions">[] = [];
 
+	// The ticket's "one notice at registration": models whose listing declares no
+	// output ceiling register maxTokens 0, so no request cap is sent and the
+	// server's own Max Tokens setting governs. Said once per fill, only when it
+	// applies, so the absence of a client cap is never silent. Both catalog-fill
+	// sites (prime and refresh) funnel through here.
+	const reportUncapped = (filled: readonly Model<"openai-completions">[]): void => {
+		const uncapped = filled.filter((model) => model.maxTokens === 0).length;
+		if (uncapped > 0) {
+			// The file format renders the label in the header line and the body
+			// via safeStringify; keep the body a plain string like every other
+			// event so both surfaces stay greppable.
+			report?.(
+				"output_cap_deferred_to_server",
+				`${uncapped} model(s) declare no output ceiling; no request max_tokens is sent, so the server's Max Tokens setting governs`,
+			);
+		}
+	};
+
 	const setCatalog = (catalog: readonly RemoteModel[], serverUrl: string): void => {
 		models = catalog.map((model) => toPiModel(model, serverUrl, config));
+		reportUncapped(models);
 	};
 
 	// Shaped after llama.cpp's `LlamaClient.request`: a bounded timeout so an
@@ -275,6 +295,7 @@ export function createOpenAIProviderController(
 			// the in-memory list. pi applies the update only after the persist succeeds
 			// and only while this refresh is still the current generation.
 			const refreshed = catalog.map((model) => toPiModel(model, serverUrl, config));
+			reportUncapped(refreshed);
 			await context.publish({
 				persist: { models: refreshed, checkedAt: Date.now() },
 				update: () => {
@@ -321,15 +342,18 @@ export function createOpenAIProviderController(
  * is the whole point — see `OpenAIProviderController.prime`.
  */
 export async function registerNativeProvider(pi: ExtensionAPI, config: OpenAIProviderConfig): Promise<void> {
-	// The adapter for `DiscoveryFailureSink`. Both the gate and the cwd are read
-	// once, here at the boundary: `refreshModels` runs long after registration, and
-	// a replacement invalidates callback contexts, so the provider closes over
-	// plain data rather than reaching back through `pi`.
+	// Both adapters are built here at the boundary: the gate and the cwd are read
+	// once, because `refreshModels` runs long after registration and a replacement
+	// invalidates callback contexts, so the provider closes over plain data rather
+	// than reaching back through `pi`.
 	const loggingEnabled = resolveLoggingEnabled(pi, config);
 	const cwd = process.cwd();
-	const { provider, prime } = createOpenAIProviderController(config, (message) =>
-		logEvent(loggingEnabled, config, cwd, "discovery_failed", message),
-	);
+	// The sink contract is a single message string; the log format wants a stable
+	// label, so the adapter supplies it here rather than at either call site.
+	const reportDiscoveryFailure: DiscoveryFailureSink = (message) =>
+		logEvent(loggingEnabled, config, cwd, "discovery_failed", message);
+	const report = (label: string, body: unknown) => logEvent(loggingEnabled, config, cwd, label, body);
+	const { provider, prime } = createOpenAIProviderController(config, reportDiscoveryFailure, undefined, report);
 
 	// Primed first so the catalog is non-empty the instant pi takes ownership.
 	await prime();

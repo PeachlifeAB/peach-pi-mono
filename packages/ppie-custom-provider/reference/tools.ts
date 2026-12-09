@@ -119,7 +119,7 @@ export function registerToolCoverage(pi: ExtensionAPI) {
 			const previous = context.lastComponent;
 			const text = previous instanceof Text ? previous : new Text("", 0, 0);
 			text.setText(
-				`${theme.fg("toolTitle", theme.bold("ppie-custom-provider_notes "))}${theme.fg("muted", args.action)}`,
+				`${theme.fg("toolTitle", theme.bold("ppie-custom-provider_notes "))}${theme.fg("muted", String(args.action ?? ""))}`,
 			);
 			return text;
 		},

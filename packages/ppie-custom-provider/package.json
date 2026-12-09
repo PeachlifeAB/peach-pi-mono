@@ -1,6 +1,6 @@
 {
 	"name": "@peachlife/ppie-custom-provider",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "pi extension registering a generic OpenAI-compatible provider with dynamic model discovery",
 	"license": "MIT",
 	"repository": {
@@ -40,9 +40,9 @@
 		"prepublishOnly": "pnpm test"
 	},
 	"devDependencies": {
-		"@earendil-works/pi-ai": "^1.4.0",
-		"@earendil-works/pi-coding-agent": "^1.4.0",
-		"@earendil-works/pi-tui": "^1.4.0"
+		"@earendil-works/pi-ai": "^1.5.2",
+		"@earendil-works/pi-coding-agent": "^1.5.2",
+		"@earendil-works/pi-tui": "^1.5.2"
 	},
 	"peerDependencies": {
 		"@earendil-works/pi-ai": "*",

@@ -1,26 +1,21 @@
 /**
  * Model catalog parsing and dimension resolution, shared by both registration paths.
  *
- * Neither path can omit `contextWindow`/`maxTokens` — the legacy
- * `ProviderConfigInput["models"]` and the native `Model` both declare them as
- * required numbers. pi's `?? 128000` / `?? 16384` fill applies only to models
- * declared in `models.json`, whose input type marks them optional; extension
- * registrations never reach it.
+ * `contextWindow` cannot be omitted — the legacy `ProviderConfigInput["models"]`
+ * and the native `Model` both declare it as a required number, and pi's `?? 128000`
+ * fill applies only to models declared in `models.json`. So a context literal is
+ * unavoidable, and the rule is to mirror pi's own. See ADR-0001.
  *
- * So a literal is unavoidable, and the rule is to mirror the one pi itself
- * ships — pi's bundled llama.cpp extension — rather than invent a different
- * one. See docs/adr/adr-0001-defer-to-pi-defaults-over-extension-constants.md.
+ * `maxTokens` is required as a field but not as a limit: pi sends no request cap
+ * for a registered `0` and treats it as unbounded (its `if (options.maxTokens)`
+ * guard on the OpenAI-completions path). An undeclared output ceiling is therefore
+ * registered as `0` and the server's own Max Tokens setting governs. A literal
+ * here overrode that setting silently: a server configured for 138,000 output
+ * tokens was capped at 16,384 on every request, with nothing to tell the user.
  */
 
 /** llama.cpp's fallback when the server reports no usable context window. */
 const FALLBACK_CONTEXT_WINDOW = 128000;
-
-/**
- * llama.cpp's output ceiling, matching pi's own `models.json` fill. The previous
- * value here was 4096, which silently capped every discovered model at a quarter
- * of what pi would have allowed.
- */
-const FALLBACK_MAX_TOKENS = 16384;
 
 /**
  * A model entry as reported by an OpenAI-compatible `/models` endpoint.
@@ -46,9 +41,10 @@ export interface ModelDimensions {
 }
 
 /**
- * Resolves the server's reported dimensions, exactly as llama.cpp does: reject
- * non-positive values so a server reporting `0` cannot poison the model, and
- * clamp the output ceiling to the context window so it can never exceed it.
+ * Resolves the server's reported dimensions. Non-positive values are rejected so a
+ * server reporting `0` cannot poison the model, and a declared output ceiling is
+ * clamped to the context window so it can never exceed it. An undeclared output
+ * ceiling resolves to `0`: no request cap is sent and the server's setting governs.
  */
 export function resolveDimensions(model: RemoteModel): ModelDimensions {
 	const reported = [model.context_window, model.context_length, model.max_model_len].find(
@@ -56,8 +52,8 @@ export function resolveDimensions(model: RemoteModel): ModelDimensions {
 	);
 	const contextWindow = reported ?? FALLBACK_CONTEXT_WINDOW;
 	const reportedMaxTokens = model.max_tokens;
-	const maxTokens = reportedMaxTokens !== undefined && reportedMaxTokens > 0 ? reportedMaxTokens : FALLBACK_MAX_TOKENS;
-	return { contextWindow, maxTokens: Math.min(maxTokens, contextWindow) };
+	if (reportedMaxTokens === undefined || reportedMaxTokens <= 0) return { contextWindow, maxTokens: 0 };
+	return { contextWindow, maxTokens: Math.min(reportedMaxTokens, contextWindow) };
 }
 
 /**

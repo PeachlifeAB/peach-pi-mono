@@ -9,10 +9,12 @@ describe("resolveDimensions", () => {
 		});
 	});
 
-	it("falls back to 16384 output tokens, matching pi rather than the old 4096 cap", () => {
-		// The regression this pins: 4096 silently capped every discovered model at a
-		// quarter of pi's own ceiling.
-		expect(resolveDimensions({ id: "m", context_window: 200000 }).maxTokens).toBe(16384);
+	it("registers no output ceiling when the server declares none: 0 sends no request cap, so the server's setting governs", () => {
+		// The regression this pins (2026-12-09): a 16384 literal here silently
+		// overrode a server configured for 138,000 output tokens on every request —
+		// 13,587 requests capped, with nothing to tell the user. pi omits
+		// max_tokens for a registered 0; the server's own Max Tokens then applies.
+		expect(resolveDimensions({ id: "m", context_window: 200000 }).maxTokens).toBe(0);
 	});
 
 	it("falls back to a 128000 context window when the server reports none", () => {
@@ -24,12 +26,12 @@ describe("resolveDimensions", () => {
 		expect(resolveDimensions({ id: "m", context_window: -1 }).contextWindow).toBe(128000);
 	});
 
-	it("rejects a non-positive reported output ceiling", () => {
-		expect(resolveDimensions({ id: "m", context_window: 32000, max_tokens: 0 }).maxTokens).toBe(16384);
+	it("treats a non-positive reported output ceiling as undeclared", () => {
+		expect(resolveDimensions({ id: "m", context_window: 32000, max_tokens: 0 }).maxTokens).toBe(0);
 	});
 
 	it("never lets the output ceiling exceed the context window", () => {
-		expect(resolveDimensions({ id: "m", context_window: 4096 }).maxTokens).toBe(4096);
+		expect(resolveDimensions({ id: "m", context_window: 4096, max_tokens: 8192 }).maxTokens).toBe(4096);
 		expect(resolveDimensions({ id: "m", context_window: 2048, max_tokens: 99999 }).maxTokens).toBe(2048);
 	});
 });
