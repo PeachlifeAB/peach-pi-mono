@@ -19,7 +19,7 @@ class ConfirmPrompt implements Component {
 		this.done = done;
 	}
 
-	render(width: number): string[] {
+	render(width: number): readonly string[] {
 		return this.text.render(width);
 	}
 

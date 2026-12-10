@@ -16,7 +16,8 @@ minimumReleaseAgeExclude:
   - "@biomejs/cli-android-arm64@2.6.4"
   - "@biomejs/cli-linux-x64-musl@2.6.4"
   - "@biomejs/cli-linux-arm64-musl@2.6.4"
-  - "knip@6.44.0"
+  - knip@6.44.0 || 6.55.0
+  - dependency-cruiser@18.9.1
 
 # Transitive-only pins for advisories with no direct dependency to bump:
 # brace-expansion reaches us through minimatch, nanoid through postcss,
@@ -43,13 +44,13 @@ packageExtensions:
 
 catalog:
   # Shared Core & Build Tools
-  "@biomejs/biome": 2.6.4
+  "@biomejs/biome": 2.6.10
   "@types/node": 26.6.6
   "typescript": "7.0.2"
-  "vitest": "5.0.5"
-  "@vitest/coverage-v8": "5.0.5"
-  "knip": 6.44.0
-  "dependency-cruiser": "18.7.0"
+  "vitest": "5.1.2"
+  "@vitest/coverage-v8": "5.1.2"
+  "knip": 6.55.0
+  "dependency-cruiser": "18.9.1"
   "c8": "12.0.0"
   "tsx": "4.23.15"
   "husky": "9.1.7"
