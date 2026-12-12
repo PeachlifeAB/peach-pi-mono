@@ -4,6 +4,8 @@ minimumReleaseAge: 2880
 # pin. All remaining releases retain the 2-day maturity gate.
 minimumReleaseAgeExclude:
   - "@earendil-works/pi-*"
+  - "@types/node@26.6.12"
+  - "typebox@1.4.9"
   - "@mariozechner/pi-*"
   - "@biomejs/biome@2.6.4"
   - "@biomejs/cli-linux-x64@2.6.4"
