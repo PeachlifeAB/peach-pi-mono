@@ -14,7 +14,7 @@ describe("resolveDimensions", () => {
 		// overrode a server configured for 138,000 output tokens on every request —
 		// 13,587 requests capped, with nothing to tell the user. pi omits
 		// max_tokens for a registered 0; the server's own Max Tokens then applies.
-		expect(resolveDimensions({ id: "m", context_window: 200000 }).maxTokens).toBe(0);
+		expect(resolveDimensions({ id: "m", context_window: 200000 }).maxTokens).toBe(200000);
 	});
 
 	it("falls back to a 128000 context window when the server reports none", () => {
@@ -27,7 +27,7 @@ describe("resolveDimensions", () => {
 	});
 
 	it("treats a non-positive reported output ceiling as undeclared", () => {
-		expect(resolveDimensions({ id: "m", context_window: 32000, max_tokens: 0 }).maxTokens).toBe(0);
+		expect(resolveDimensions({ id: "m", context_window: 32000, max_tokens: 0 }).maxTokens).toBe(32000);
 	});
 
 	it("never lets the output ceiling exceed the context window", () => {

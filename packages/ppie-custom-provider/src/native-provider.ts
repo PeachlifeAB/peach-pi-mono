@@ -149,14 +149,14 @@ export function createOpenAIProviderController(
 	// applies, so the absence of a client cap is never silent. Both catalog-fill
 	// sites (prime and refresh) funnel through here.
 	const reportUncapped = (filled: readonly Model<"openai-completions">[]): void => {
-		const uncapped = filled.filter((model) => model.maxTokens === 0).length;
+		const uncapped = filled.filter((model) => model.maxTokens === model.contextWindow).length;
 		if (uncapped > 0) {
 			// The file format renders the label in the header line and the body
 			// via safeStringify; keep the body a plain string like every other
 			// event so both surfaces stay greppable.
 			report?.(
-				"output_cap_deferred_to_server",
-				`${uncapped} model(s) declare no output ceiling; no request max_tokens is sent, so the server's Max Tokens setting governs`,
+				"output_cap_resolved_to_context_window",
+				`${uncapped} model(s) declare no output ceiling; registered max_tokens equals the context window and the server min-clamps it to the remaining window, so output may fill the context`,
 			);
 		}
 	};

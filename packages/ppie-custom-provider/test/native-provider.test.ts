@@ -235,7 +235,9 @@ describe("refreshModels", () => {
 			refreshContext({ allowNetwork: true, credential: credential("http://server:1234/v1") }),
 		);
 
-		expect(provider.getModels?.()).toEqual([expect.objectContaining({ id: "a", contextWindow: 8192, maxTokens: 0 })]);
+		expect(provider.getModels?.()).toEqual([
+			expect.objectContaining({ id: "a", contextWindow: 8192, maxTokens: 8192 }),
+		]);
 	});
 
 	it("prefers the server URL stored with the credential over the config default", async () => {

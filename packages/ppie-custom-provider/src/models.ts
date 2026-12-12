@@ -6,12 +6,13 @@
  * fill applies only to models declared in `models.json`. So a context literal is
  * unavoidable, and the rule is to mirror pi's own. See ADR-0001.
  *
- * `maxTokens` is required as a field but not as a limit: pi sends no request cap
- * for a registered `0` and treats it as unbounded (its `if (options.maxTokens)`
- * guard on the OpenAI-completions path). An undeclared output ceiling is therefore
- * registered as `0` and the server's own Max Tokens setting governs. A literal
- * here overrode that setting silently: a server configured for 138,000 output
- * tokens was capped at 16,384 on every request, with nothing to tell the user.
+ * `maxTokens` is required as a field, and pi's model schema treats a registered
+ * `0` as invalid (`exclusiveMinimum: 0`) and fills its default `16384`
+ * (coding-agent `core/model-config.ts`), so `0` silently becomes a 16,384 cap on
+ * every request. An undeclared output ceiling is therefore registered as the
+ * context window: the server still min-clamps it to the remaining window, so the
+ * effective cap is "output may fill the rest of the context" — no ceiling — while
+ * a declared server ceiling stays honoured via the min() below.
  */
 
 /** llama.cpp's fallback when the server reports no usable context window. */
@@ -52,7 +53,7 @@ export function resolveDimensions(model: RemoteModel): ModelDimensions {
 	);
 	const contextWindow = reported ?? FALLBACK_CONTEXT_WINDOW;
 	const reportedMaxTokens = model.max_tokens;
-	if (reportedMaxTokens === undefined || reportedMaxTokens <= 0) return { contextWindow, maxTokens: 0 };
+	if (reportedMaxTokens === undefined || reportedMaxTokens <= 0) return { contextWindow, maxTokens: contextWindow };
 	return { contextWindow, maxTokens: Math.min(reportedMaxTokens, contextWindow) };
 }
 
