@@ -87,6 +87,31 @@ describe("Pi hook lifecycle", () => {
 		expect((await harness.emit("tool_result", edit))?.content.at(-1).text).toContain("teammate overlap");
 	});
 
+	it("preserves structuredContent when post-edit appends context or fails", async () => {
+		const structured = { text: "ok", lines: [{ anchor: "L1#cd", text: "export {};" }] };
+		const ok = integration({ "post-edit": { context: "teammate overlap" } });
+		await ok.harness.emit("session_start");
+		const okResult = await ok.harness.emit("tool_result", {
+			toolName: "replace",
+			input: { path: "values.ts" },
+			content: [{ type: "text", text: "ok" }],
+			structuredContent: structured,
+		});
+		expect(okResult?.content.at(-1).text).toContain("teammate overlap");
+		expect(okResult?.structuredContent).toEqual(structured);
+
+		const failing = integration({}, "post-edit");
+		await failing.harness.emit("session_start");
+		const failResult = await failing.harness.emit("tool_result", {
+			toolName: "replace",
+			input: { path: "values.ts" },
+			content: [{ type: "text", text: "ok" }],
+			structuredContent: structured,
+		});
+		expect(failResult?.content.at(-1).text).toContain("fixture hook failure");
+		expect(failResult?.structuredContent).toEqual(structured);
+	});
+
 	it("continues a blocked stop and dispatches shutdown", async () => {
 		const { harness, calls } = integration({
 			stop: { block: "complete the required step" },

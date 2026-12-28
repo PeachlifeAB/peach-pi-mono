@@ -4,7 +4,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { createGraphReader } from "./graph.ts";
 import { createHookBridge, type HookBridge } from "./hook-bridge.ts";
-import { createHookEvents } from "./hook-events.ts";
+import { appendToolResultText, createHookEvents } from "./hook-events.ts";
 import { type HookRunner, runHook } from "./hook-process.ts";
 import { binaryVersion, loadTrailFormat, versionSkewStatus } from "./installation.ts";
 import { createPiTrace } from "./pi-trace.ts";
@@ -174,7 +174,7 @@ export default function (
 			if (file) activeScope = scopeOf(cwd, file) ?? activeScope;
 			const report = file && blastRadius(cwd, file);
 			if (report) {
-				return { content: [...event.content, { type: "text", text: report }] };
+				return appendToolResultText(event, report);
 			}
 		}
 		for (const item of event.content) {

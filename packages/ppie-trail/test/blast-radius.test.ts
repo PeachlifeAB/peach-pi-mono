@@ -128,4 +128,27 @@ describe("blast radius", () => {
 		const result = await harness.emit("tool_result", edit("not-in-the-graph.ts"));
 		expect(appended(result)).not.toContain("blast radius");
 	});
+
+	it("preserves structuredContent when appending blast radius", async () => {
+		const dir = repoWithGraph();
+		const harness = createHarness({ cwd: dir, exec: realWhich });
+		await harness.emit("session_start");
+		const structured = { lines: [{ anchor: "L1#ab", text: "const x = 1;" }] };
+		const result = await harness.emit("tool_result", {
+			...edit("target.ts"),
+			structuredContent: structured,
+		});
+		expect(appended(result)).toContain("blast radius");
+		expect(result?.structuredContent).toEqual(structured);
+
+		const falsy = await harness.emit("tool_result", {
+			...edit("target.ts"),
+			structuredContent: null,
+		});
+		expect("structuredContent" in (falsy ?? {})).toBe(true);
+		expect(falsy?.structuredContent).toBeNull();
+
+		const plain = await harness.emit("tool_result", edit("target.ts"));
+		expect("structuredContent" in (plain ?? {})).toBe(false);
+	});
 });
