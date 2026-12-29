@@ -10,7 +10,15 @@ interface ToolEvent {
 	toolCallId?: string;
 	input: Record<string, unknown>;
 	content?: { type: string; text?: string }[];
+	structuredContent?: unknown;
 	isError?: boolean;
+}
+
+export function appendToolResultText(event: Pick<ToolEvent, "content" | "structuredContent">, text: string) {
+	return {
+		content: [...(event.content ?? []), { type: "text" as const, text }],
+		...(event.structuredContent !== undefined ? { structuredContent: event.structuredContent } : {}),
+	};
 }
 
 export function createHookEvents(pi: ExtensionAPI, current: () => HookBridge | undefined, trace?: PiTrace) {
@@ -157,10 +165,9 @@ export function createHookEvents(pi: ExtensionAPI, current: () => HookBridge | u
 			try {
 				const reply = await current()?.afterTool(toolInput(event, ctx));
 				notices(ctx);
-				if (reply?.context)
-					return { content: [...(event.content ?? []), { type: "text" as const, text: reply.context }] };
+				if (reply?.context) return appendToolResultText(event, reply.context);
 			} catch (error) {
-				return { content: [...(event.content ?? []), { type: "text" as const, text: failure(ctx, error) }] };
+				return appendToolResultText(event, failure(ctx, error));
 			}
 		},
 	};
