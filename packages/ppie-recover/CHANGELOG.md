@@ -4,6 +4,8 @@
 
 ### Behavior changes (recovery outcomes)
 
+- **Thinking-only length stops get a truthful follow-up.** When the cut-off reply had no visible text, the follow-up now says none of it was kept and asks for one small tool step instead of asking the model to continue from a response it never received.
+
 - **`context_overflow` classification now arms the emergency-prune budget.** Previously
   the classification recorded the overflow but the pruner stayed unarmed, so the next
   outgoing payload was not trimmed and the identical 400 replayed until the retry budget

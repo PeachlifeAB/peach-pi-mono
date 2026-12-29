@@ -18,6 +18,8 @@ import { attemptSuffix } from "./status.ts";
 const MIN_LENGTH_RETRY_TEXT_CHARS = 20;
 const LENGTH_FOLLOW_UP_PROMPT =
 	"Continue exactly from where your previous response stopped. Do not repeat earlier text.";
+const THINKING_ONLY_LENGTH_FOLLOW_UP_PROMPT =
+	"Your last reply reached the output limit while you were still thinking, so none of it was kept. Take one small step with a tool now. Do not write long lists or drafts in your thoughts.";
 
 type NotifyLevel = "info" | "warning" | "error";
 
@@ -107,11 +109,15 @@ export function createLengthStopHandler({
 		isTinyOverflowShape(message) &&
 		recentBranchHasTinyLengthStop(ctx);
 
-	const sendLengthFollowUp = (ctx: ExtensionContext): void => {
+	const sendLengthFollowUp = (ctx: ExtensionContext, message: MessageShape): void => {
+		const prompt =
+			visibleTextLength(message) >= MIN_LENGTH_RETRY_TEXT_CHARS
+				? LENGTH_FOLLOW_UP_PROMPT
+				: THINKING_ONLY_LENGTH_FOLLOW_UP_PROMPT;
 		pendingMessagesGate.runWhenClear(ctx, "Output-limit follow-up", () => {
 			setStatus(ctx, "🔁 continuing");
 			notify("Output limit reached; continuing with a follow-up turn…", "warning");
-			pi.sendUserMessage(LENGTH_FOLLOW_UP_PROMPT, { deliverAs: "followUp" });
+			pi.sendUserMessage(prompt, { deliverAs: "followUp" });
 		});
 	};
 
@@ -174,7 +180,7 @@ export function createLengthStopHandler({
 						if (cause.kind !== "compaction-completed")
 							return terminal(ctx, "Output-limit follow-up stopped: no compaction was observed.");
 						if (!invokedFallback && !consumeRetryOrStop(ctx)) return;
-						sendLengthFollowUp(ctx);
+						sendLengthFollowUp(ctx, message);
 						return;
 					}
 					const stop = clampedReplayStop(
@@ -227,7 +233,7 @@ export function createLengthStopHandler({
 			return;
 		}
 		if (!consumeRetryOrStop(ctx)) return;
-		sendLengthFollowUp(ctx);
+		sendLengthFollowUp(ctx, message);
 	};
 
 	const reset = () => {
