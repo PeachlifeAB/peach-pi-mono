@@ -45,7 +45,8 @@ export interface ModelDimensions {
  * Resolves the server's reported dimensions. Non-positive values are rejected so a
  * server reporting `0` cannot poison the model, and a declared output ceiling is
  * clamped to the context window so it can never exceed it. An undeclared output
- * ceiling resolves to `0`: no request cap is sent and the server's setting governs.
+ * ceiling resolves to the context window (the server min-clamps it to the remaining
+ * window), because pi rejects `0` and fills its default `16384`.
  */
 export function resolveDimensions(model: RemoteModel): ModelDimensions {
 	const reported = [model.context_window, model.context_length, model.max_model_len].find(

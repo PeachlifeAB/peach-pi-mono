@@ -9,11 +9,12 @@ describe("resolveDimensions", () => {
 		});
 	});
 
-	it("registers no output ceiling when the server declares none: 0 sends no request cap, so the server's setting governs", () => {
+	it("registers the context window as the output ceiling when the server declares none", () => {
 		// The regression this pins (2026-12-09): a 16384 literal here silently
 		// overrode a server configured for 138,000 output tokens on every request —
-		// 13,587 requests capped, with nothing to tell the user. pi omits
-		// max_tokens for a registered 0; the server's own Max Tokens then applies.
+		// 13,587 requests capped, with nothing to tell the user. pi rejects 0 and
+		// fills 16384, so registering contextWindow lets the server min-clamp to
+		// the remaining window.
 		expect(resolveDimensions({ id: "m", context_window: 200000 }).maxTokens).toBe(200000);
 	});
 

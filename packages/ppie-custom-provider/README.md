@@ -49,14 +49,41 @@ A malformed file warns and falls back to defaults rather than blocking startup.
 
 ### Deliberately not configurable
 
-- `contextWindow` / `maxTokens`. The server reports them. A contradicting config value
-  produces untraceable silent truncation. Correct a misreporting server through pi's
-  `models.json` per-model overrides.
+- `contextWindow` / `maxTokens`. The server reports them; when it omits `max_tokens`,
+  this extension registers the context window as `maxTokens` so the server min-clamps
+  output to the remaining window. To cap output or fix a misreporting server, use pi's
+  `models.json` per-model overrides (see **Limiting output per model** below).
 - API key. Belongs in the credential store via `/login`, which is mode-restricted.
   Config files are not.
 - Timeouts. pi's `httpIdleTimeoutMs` governs. A deadline invented here would sever
   legitimate long-running local generations.
 - Headers. pi's `models.json` owns them, with `$VAR` interpolation and `!command` support.
+
+## Limiting output per model
+
+When a server declares no `max_tokens`, 0.2.0 registers the model's context window as
+`maxTokens`, so a model stuck in a loop can keep generating until the context window is
+full. To cap output per turn for a specific model, set `maxTokens` directly under
+`modelOverrides.<model>` in pi's `~/.pi/agent/models.json`:
+
+```json
+{
+  "providers": {
+    "ppie-custom-provider": {
+      "modelOverrides": {
+        "my-model": {
+          "maxTokens": 32000
+        }
+      }
+    }
+  }
+}
+```
+
+Do **not** put `maxTokens` inside `samplingParams`. pi forwards `samplingParams` keys as
+extra request fields and still computes its own request cap (`max_tokens` or
+`max_completion_tokens`) from the model's top-level `maxTokens` — leaving the model
+uncapped with no warning.
 
 ## Compat detection
 

@@ -7,11 +7,10 @@ import {
 	planLengthRecovery,
 } from "../src/length-stop-classification.ts";
 
-// A provider that registers a model with no declared output ceiling sends no
-// request cap (ppie-custom-provider registers maxTokens 0 when the listing
-// declares none), so the server's own Max Tokens setting governs. A truncation
-// then arrives with no client-side ceiling to compare against; the plan must not
-// collapse to "unknown" (a conservative stop) when the context plainly has room.
+// A provider may leave a model's output ceiling undeclared (maxTokens 0 or
+// missing). A truncation then arrives with no client-side ceiling to compare
+// against; the plan must not collapse to "unknown" (a conservative stop) when
+// the context plainly has room.
 
 const MIN_TRUNCATION_TEXT_CHARS = 20;
 

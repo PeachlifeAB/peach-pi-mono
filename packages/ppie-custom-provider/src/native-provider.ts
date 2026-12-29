@@ -144,10 +144,10 @@ export function createOpenAIProviderController(
 	let models: readonly Model<"openai-completions">[] = [];
 
 	// The ticket's "one notice at registration": models whose listing declares no
-	// output ceiling register maxTokens 0, so no request cap is sent and the
-	// server's own Max Tokens setting governs. Said once per fill, only when it
-	// applies, so the absence of a client cap is never silent. Both catalog-fill
-	// sites (prime and refresh) funnel through here.
+	// output ceiling register maxTokens equal to the context window, so the server
+	// min-clamps it to the remaining window and output may fill the context. Said
+	// once per fill, only when it applies, so the absence of a client cap is never
+	// silent. Both catalog-fill sites (prime and refresh) funnel through here.
 	const reportUncapped = (filled: readonly Model<"openai-completions">[]): void => {
 		const uncapped = filled.filter((model) => model.maxTokens === model.contextWindow).length;
 		if (uncapped > 0) {
