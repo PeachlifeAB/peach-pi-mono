@@ -3,6 +3,11 @@ import { contextWindowOf, type MessageShape, visibleTextLength } from "./retry-u
 
 export type LengthStopClass = "overflow" | "truncation";
 
+export const LENGTH_FOLLOW_UP_PROMPT =
+	"Continue exactly from where your previous response stopped. Do not repeat earlier text.";
+export const THINKING_ONLY_LENGTH_FOLLOW_UP_PROMPT =
+	"Your last reply reached the output limit while you were still thinking, so none of it was kept. Take one small step with a tool now. Do not write long lists or drafts in your thoughts.";
+
 export type LengthStopInput = {
 	visibleTextChars: number;
 	minTruncationTextChars: number;

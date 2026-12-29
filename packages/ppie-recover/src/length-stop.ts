@@ -6,7 +6,9 @@ import {
 	classifyContextPressure,
 	classifyGeneratedProgress,
 	classifyLengthStop,
+	LENGTH_FOLLOW_UP_PROMPT,
 	planLengthRecovery,
+	THINKING_ONLY_LENGTH_FOLLOW_UP_PROMPT,
 	usageTokens,
 } from "./length-stop-classification.ts";
 import type { PendingMessagesGate } from "./pending-messages.ts";
@@ -16,10 +18,6 @@ import type { RecoveryStopCause } from "./setting-tips.ts";
 import { attemptSuffix } from "./status.ts";
 
 const MIN_LENGTH_RETRY_TEXT_CHARS = 20;
-const LENGTH_FOLLOW_UP_PROMPT =
-	"Continue exactly from where your previous response stopped. Do not repeat earlier text.";
-const THINKING_ONLY_LENGTH_FOLLOW_UP_PROMPT =
-	"Your last reply reached the output limit while you were still thinking, so none of it was kept. Take one small step with a tool now. Do not write long lists or drafts in your thoughts.";
 
 type NotifyLevel = "info" | "warning" | "error";
 
