@@ -1,0 +1,6 @@
+2026-07-18 03:15:40,100 - omlx - INFO - [-] - TurboQuant cache conversion started
+2026-07-18 03:19:46,200 - omlx - INFO - [-] - TurboQuant cache conversion complete
+2026-07-18 03:20:00,000 - omlx - WARNING - [-] - Memory pressure level elevated
+2026-07-18 03:20:05,000 - omlx - WARNING - [-] - adaptive_prefill_throttle engaged
+2026-07-18 03:20:08,000 - omlx - ERROR - [-] - preflight safety guard rejected request
+2026-07-18 03:20:10,000 - omlx - INFO - [-] - Chat completion: 256 tokens in 1.25s promptTokens=1024

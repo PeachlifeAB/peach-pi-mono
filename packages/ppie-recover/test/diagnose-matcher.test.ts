@@ -44,7 +44,7 @@ describe("diagnose-matcher", () => {
 	});
 
 	it("parses omlx log and detects key patterns", () => {
-		const content = readFixture("omlx-sample.log");
+		const content = readFixture("omlx-sample.txt");
 		const events = parseOmlxLog(content);
 
 		const kinds = new Set(events.map((e) => e.kind));
@@ -58,7 +58,7 @@ describe("diagnose-matcher", () => {
 	});
 
 	it("finds TurboQuant cache-conversion events at expected times", () => {
-		const content = readFixture("omlx-sample.log");
+		const content = readFixture("omlx-sample.txt");
 		const events = parseOmlxLog(content);
 
 		const turboQuants = events.filter((e) => e.kind === "cache-conversion");
@@ -79,7 +79,7 @@ describe("diagnose-matcher", () => {
 	});
 
 	it("extracts completion token counts correctly", () => {
-		const content = readFixture("omlx-sample.log");
+		const content = readFixture("omlx-sample.txt");
 		const events = parseOmlxLog(content);
 
 		const completions = events.filter((e) => e.kind === "completion");
@@ -93,7 +93,7 @@ describe("diagnose-matcher", () => {
 
 	it("merges timeline with strictly non-decreasing timestamps", () => {
 		const sessionContent = readFixture("session-memory-guard.jsonl");
-		const omlxContent = readFixture("omlx-sample.log");
+		const omlxContent = readFixture("omlx-sample.txt");
 
 		const sessionEvents = parseSessionTimeline(sessionContent);
 		const omlxEvents = parseOmlxLog(omlxContent);
@@ -137,7 +137,7 @@ describe("diagnose-matcher", () => {
 
 	it("verifies fixture timeline integrity", () => {
 		const sessionContent = readFixture("session-memory-guard.jsonl");
-		const omlxContent = readFixture("omlx-sample.log");
+		const omlxContent = readFixture("omlx-sample.txt");
 
 		// Parse both
 		const sessionEvents = parseSessionTimeline(sessionContent);
