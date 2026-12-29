@@ -56,5 +56,12 @@
       "stopReason": "stop",
       "timestamp": 1700000003000
     }
+  },
+  {
+    "message": {
+      "role": "user",
+      "content": [{ "type": "text", "text": "Summarize what you found." }],
+      "timestamp": 1700000004000
+    }
   }
 ]
