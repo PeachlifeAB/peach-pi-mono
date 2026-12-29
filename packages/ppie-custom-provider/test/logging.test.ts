@@ -224,7 +224,7 @@ describe("discovery failure adapter", () => {
 	});
 	// The ticket's "never silently discover a cap": a listing with no output
 	// ceiling must produce a visible record, not silence.
-	it("records the resolved output cap equal to the context window when the listing declares none", async () => {
+	it("records that no request cap is sent when the listing declares none", async () => {
 		vi.stubGlobal(
 			"fetch",
 			vi.fn(async () => ({
@@ -237,7 +237,7 @@ describe("discovery failure adapter", () => {
 		await provider.refreshModels?.({ allowNetwork: true, publish, signal: new AbortController().signal, credential });
 
 		const contents = logContents(cwd);
-		expect(contents).toContain("output_cap_resolved_to_context_window");
-		expect(contents).toContain("registered max_tokens equals the context window");
+		expect(contents).toContain("output_cap_deferred_to_server");
+		expect(contents).toContain("no request max_tokens is sent");
 	});
 });

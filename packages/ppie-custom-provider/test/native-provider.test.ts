@@ -212,6 +212,20 @@ describe("refreshModels", () => {
 		expect(provider.getModels?.().map((model) => model.id)).toEqual(["cached-model"]);
 	});
 
+	it("clears the legacy 0.1.0 fallback 16384 cap when restoring a persisted catalog", async () => {
+		const provider = createOpenAIProvider(config());
+		const legacy = { ...storedModel("legacy-model"), contextWindow: 200_000, maxTokens: 16_384 };
+		const explicit = { ...storedModel("explicit-model"), contextWindow: 200_000, maxTokens: 32_000 };
+		await provider.refreshModels?.(
+			refreshContext({ allowNetwork: false, stored: { models: [legacy, explicit], checkedAt: 1 } }),
+		);
+
+		expect(provider.getModels?.()).toEqual([
+			expect.objectContaining({ id: "legacy-model", maxTokens: 0 }),
+			expect.objectContaining({ id: "explicit-model", maxTokens: 32_000 }),
+		]);
+	});
+
 	it("populates the catalog from the server listing", async () => {
 		fetchMock.mockResolvedValue(
 			modelsResponse([{ id: "a", name: "Model A", context_window: 8192, max_tokens: 8192 }]),
@@ -235,9 +249,7 @@ describe("refreshModels", () => {
 			refreshContext({ allowNetwork: true, credential: credential("http://server:1234/v1") }),
 		);
 
-		expect(provider.getModels?.()).toEqual([
-			expect.objectContaining({ id: "a", contextWindow: 8192, maxTokens: 8192 }),
-		]);
+		expect(provider.getModels?.()).toEqual([expect.objectContaining({ id: "a", contextWindow: 8192, maxTokens: 0 })]);
 	});
 
 	it("prefers the server URL stored with the credential over the config default", async () => {

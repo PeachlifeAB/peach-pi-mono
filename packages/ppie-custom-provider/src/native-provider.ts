@@ -63,6 +63,14 @@ export const SERVER_URL_FIELD = "serverUrl";
  */
 const NEVER_EXPIRES = 8640000000000000;
 
+/**
+ * 0.1.0 filled undeclared ceilings with a hardcoded 16,384. Clear it when
+ * restoring a persisted catalog so updating to 0.2.0 stops enforcing that
+ * invented cap immediately; if the server truly declares 16,384, the next
+ * network refresh writes it back.
+ */
+const LEGACY_FALLBACK_MAX_TOKENS = 16_384;
+
 /** Server URL stored with the credential, so /login can set it without a config edit. */
 function credentialServerUrl(credential: OAuthCredential | undefined): string | undefined {
 	const value = credential?.[SERVER_URL_FIELD];
@@ -144,19 +152,19 @@ export function createOpenAIProviderController(
 	let models: readonly Model<"openai-completions">[] = [];
 
 	// The ticket's "one notice at registration": models whose listing declares no
-	// output ceiling register maxTokens equal to the context window, so the server
-	// min-clamps it to the remaining window and output may fill the context. Said
-	// once per fill, only when it applies, so the absence of a client cap is never
-	// silent. Both catalog-fill sites (prime and refresh) funnel through here.
+	// output ceiling register maxTokens 0, so no request cap is sent and the
+	// server's own Max Tokens setting governs. Said once per fill, only when it
+	// applies, so the absence of a client cap is never silent. Both catalog-fill
+	// sites (prime and refresh) funnel through here.
 	const reportUncapped = (filled: readonly Model<"openai-completions">[]): void => {
-		const uncapped = filled.filter((model) => model.maxTokens === model.contextWindow).length;
+		const uncapped = filled.filter((model) => model.maxTokens === 0).length;
 		if (uncapped > 0) {
 			// The file format renders the label in the header line and the body
 			// via safeStringify; keep the body a plain string like every other
 			// event so both surfaces stay greppable.
 			report?.(
-				"output_cap_resolved_to_context_window",
-				`${uncapped} model(s) declare no output ceiling; registered max_tokens equals the context window and the server min-clamps it to the remaining window, so output may fill the context`,
+				"output_cap_deferred_to_server",
+				`${uncapped} model(s) declare no output ceiling; no request max_tokens is sent, so the server's Max Tokens setting governs`,
 			);
 		}
 	};
@@ -250,10 +258,12 @@ export function createOpenAIProviderController(
 			// false when a newer refresh has superseded this one. Publishing is what
 			// makes a late-finishing refresh unable to overwrite a newer catalog.
 			if (context.stored) {
-				const restored = context.stored.models.filter(
-					(model): model is Model<"openai-completions"> =>
-						model.provider === NATIVE_PROVIDER_ID && model.api === "openai-completions",
-				);
+				const restored = context.stored.models
+					.filter(
+						(model): model is Model<"openai-completions"> =>
+							model.provider === NATIVE_PROVIDER_ID && model.api === "openai-completions",
+					)
+					.map((model) => (model.maxTokens === LEGACY_FALLBACK_MAX_TOKENS ? { ...model, maxTokens: 0 } : model));
 				if (
 					!(await context.publish({
 						update: () => {

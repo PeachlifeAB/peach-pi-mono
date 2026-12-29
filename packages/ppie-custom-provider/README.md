@@ -50,9 +50,10 @@ A malformed file warns and falls back to defaults rather than blocking startup.
 ### Deliberately not configurable
 
 - `contextWindow` / `maxTokens`. The server reports them; when it omits `max_tokens`,
-  this extension registers the context window as `maxTokens` so the server min-clamps
-  output to the remaining window. To cap output or fix a misreporting server, use pi's
-  `models.json` per-model overrides (see **Limiting output per model** below).
+  this extension registers `maxTokens: 0` so pi sends no output cap and the server's
+  own setting governs. When a limit is present, pi fits it into the remaining context
+  window before sending the request. To cap output or fix a misreporting server, use
+  pi's `models.json` per-model overrides (see **Limiting output per model** below).
 - API key. Belongs in the credential store via `/login`, which is mode-restricted.
   Config files are not.
 - Timeouts. pi's `httpIdleTimeoutMs` governs. A deadline invented here would sever
@@ -61,10 +62,12 @@ A malformed file warns and falls back to defaults rather than blocking startup.
 
 ## Limiting output per model
 
-When a server declares no `max_tokens`, 0.2.0 registers the model's context window as
-`maxTokens`, so a model stuck in a loop can keep generating until the context window is
-full. To cap output per turn for a specific model, set `maxTokens` directly under
-`modelOverrides.<model>` in pi's `~/.pi/agent/models.json`:
+When a server declares no `max_tokens`, 0.2.0 registers `maxTokens: 0` so pi sends no
+request cap and the server's own setting governs; a model stuck in a loop can keep
+generating until the server stops it or the context fills. Restoring a catalog saved by
+0.1.0 clears its invented `16384` fallback to `0`. To cap output per turn for a specific
+model, set `maxTokens` directly under `modelOverrides.<model>` in pi's
+`~/.pi/agent/models.json`:
 
 ```json
 {

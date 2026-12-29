@@ -6,13 +6,12 @@
  * fill applies only to models declared in `models.json`. So a context literal is
  * unavoidable, and the rule is to mirror pi's own. See ADR-0001.
  *
- * `maxTokens` is required as a field, and pi's model schema treats a registered
- * `0` as invalid (`exclusiveMinimum: 0`) and fills its default `16384`
- * (coding-agent `core/model-config.ts`), so `0` silently becomes a 16,384 cap on
- * every request. An undeclared output ceiling is therefore registered as the
- * context window: the server still min-clamps it to the remaining window, so the
- * effective cap is "output may fill the rest of the context" — no ceiling — while
- * a declared server ceiling stays honoured via the min() below.
+ * `maxTokens` is required as a field but not as a limit: pi omits the request
+ * cap when a provider registers `0`, so the server's own Max Tokens setting
+ * governs. When a model declares a positive limit, pi fits it into the
+ * remaining context window before sending the request. An undeclared output
+ * ceiling is therefore registered as `0`. A literal here silently overrode a
+ * server configured for 138,000 output tokens with 16,384.
  */
 
 /** llama.cpp's fallback when the server reports no usable context window. */
@@ -45,8 +44,7 @@ export interface ModelDimensions {
  * Resolves the server's reported dimensions. Non-positive values are rejected so a
  * server reporting `0` cannot poison the model, and a declared output ceiling is
  * clamped to the context window so it can never exceed it. An undeclared output
- * ceiling resolves to the context window (the server min-clamps it to the remaining
- * window), because pi rejects `0` and fills its default `16384`.
+ * ceiling resolves to `0`: no request cap is sent and the server's setting governs.
  */
 export function resolveDimensions(model: RemoteModel): ModelDimensions {
 	const reported = [model.context_window, model.context_length, model.max_model_len].find(
@@ -54,7 +52,7 @@ export function resolveDimensions(model: RemoteModel): ModelDimensions {
 	);
 	const contextWindow = reported ?? FALLBACK_CONTEXT_WINDOW;
 	const reportedMaxTokens = model.max_tokens;
-	if (reportedMaxTokens === undefined || reportedMaxTokens <= 0) return { contextWindow, maxTokens: contextWindow };
+	if (reportedMaxTokens === undefined || reportedMaxTokens <= 0) return { contextWindow, maxTokens: 0 };
 	return { contextWindow, maxTokens: Math.min(reportedMaxTokens, contextWindow) };
 }
 
