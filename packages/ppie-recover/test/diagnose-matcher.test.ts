@@ -6,7 +6,7 @@ import { parseOmlxLog } from "../src/diagnose/omlx-log.ts";
 import { attachMatches, type MergedEvent, mergeTimeline } from "../src/diagnose/report.ts";
 import { parseSessionTimeline } from "../src/diagnose/session-timeline.ts";
 
-const fixturesDir = join(import.meta.dirname, "fixtures");
+const fixturesDir = join(import.meta.dirname, "data");
 
 function readFixture(filename: string): string {
 	return readFileSync(join(fixturesDir, filename), "utf8");
@@ -14,7 +14,7 @@ function readFixture(filename: string): string {
 
 describe("diagnose-matcher", () => {
 	it("parses session timeline and finds memory_guard errors", () => {
-		const content = readFixture("session-019f713c-memory-guard.jsonl");
+		const content = readFixture("session-memory-guard.jsonl");
 		const events = parseSessionTimeline(content);
 
 		// Find memory_guard errors
@@ -35,7 +35,7 @@ describe("diagnose-matcher", () => {
 	});
 
 	it("finds compaction events in session timeline", () => {
-		const content = readFixture("session-019f713c-memory-guard.jsonl");
+		const content = readFixture("session-memory-guard.jsonl");
 		const events = parseSessionTimeline(content);
 
 		const compactions = events.filter((e) => e.kind === "compaction");
@@ -44,7 +44,7 @@ describe("diagnose-matcher", () => {
 	});
 
 	it("parses omlx log and detects key patterns", () => {
-		const content = readFixture("omlx-server-memory-guard.log");
+		const content = readFixture("omlx-sample.log");
 		const events = parseOmlxLog(content);
 
 		const kinds = new Set(events.map((e) => e.kind));
@@ -58,7 +58,7 @@ describe("diagnose-matcher", () => {
 	});
 
 	it("finds TurboQuant cache-conversion events at expected times", () => {
-		const content = readFixture("omlx-server-memory-guard.log");
+		const content = readFixture("omlx-sample.log");
 		const events = parseOmlxLog(content);
 
 		const turboQuants = events.filter((e) => e.kind === "cache-conversion");
@@ -79,7 +79,7 @@ describe("diagnose-matcher", () => {
 	});
 
 	it("extracts completion token counts correctly", () => {
-		const content = readFixture("omlx-server-memory-guard.log");
+		const content = readFixture("omlx-sample.log");
 		const events = parseOmlxLog(content);
 
 		const completions = events.filter((e) => e.kind === "completion");
@@ -92,8 +92,8 @@ describe("diagnose-matcher", () => {
 	});
 
 	it("merges timeline with strictly non-decreasing timestamps", () => {
-		const sessionContent = readFixture("session-019f713c-memory-guard.jsonl");
-		const omlxContent = readFixture("omlx-server-memory-guard.log");
+		const sessionContent = readFixture("session-memory-guard.jsonl");
+		const omlxContent = readFixture("omlx-sample.log");
 
 		const sessionEvents = parseSessionTimeline(sessionContent);
 		const omlxEvents = parseOmlxLog(omlxContent);
@@ -136,8 +136,8 @@ describe("diagnose-matcher", () => {
 	});
 
 	it("verifies fixture timeline integrity", () => {
-		const sessionContent = readFixture("session-019f713c-memory-guard.jsonl");
-		const omlxContent = readFixture("omlx-server-memory-guard.log");
+		const sessionContent = readFixture("session-memory-guard.jsonl");
+		const omlxContent = readFixture("omlx-sample.log");
 
 		// Parse both
 		const sessionEvents = parseSessionTimeline(sessionContent);

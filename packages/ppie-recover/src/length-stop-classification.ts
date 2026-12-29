@@ -86,12 +86,12 @@ export function classifyContextPressure(ctx: ExtensionContext, message: MessageS
 
 	const remaining = contextWindow - totalTokens;
 	const modelMaxTokens = (ctx.model as { maxTokens?: number } | undefined)?.maxTokens;
-	// When a model declares no positive maxTokens (for example 0 or missing), the
-	// client-side ceiling is unknown here. The continuation must at least be able
-	// to repeat what the truncated response produced, so that output stands in for
-	// the ceiling.
-	const requiredOutputTokens =
-		typeof modelMaxTokens === "number" && modelMaxTokens > 0 ? modelMaxTokens : usage.output;
+	// When a model declares no positive maxTokens (0 or missing), or declares a
+	// ceiling at least as large as the context window, the client-side cap is not
+	// a useful headroom check. The continuation must at least be able to repeat
+	// what the truncated response produced, so that output stands in for it.
+	const hasDeclaredCap = typeof modelMaxTokens === "number" && modelMaxTokens > 0 && modelMaxTokens < contextWindow;
+	const requiredOutputTokens = hasDeclaredCap ? modelMaxTokens : usage.output;
 	if (typeof requiredOutputTokens !== "number" || requiredOutputTokens <= 0) return "unknown";
 	return remaining > requiredOutputTokens ? "has-headroom" : "needs-compaction";
 }

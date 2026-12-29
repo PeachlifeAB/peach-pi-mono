@@ -71,7 +71,7 @@ test("provider_silent hook fires once with a CloudEvents envelope and scrubbed e
 			cwd: string;
 			env: NodeJS.ProcessEnv;
 		};
-		const schema = JSON.parse(readFileSync(new URL("./fixtures/cloudevents.json", import.meta.url), "utf8"));
+		const schema = JSON.parse(readFileSync(new URL("./data/cloudevents.json", import.meta.url), "utf8"));
 		const validate = new Ajv({ validateFormats: false }).compile(schema);
 		assert.equal(validate(captured.event), true, JSON.stringify(validate.errors));
 		assert.deepEqual(captured.event, {

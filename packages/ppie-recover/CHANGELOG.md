@@ -17,8 +17,8 @@
   (`consumeCompactionAttempt`, `peekCompactionAttempt` replace the recovery-budget peek
   on this path).
 - **`classifyContextPressure` substitutes `usage.output` for an undeclared output cap.**
-  When a model reports no positive `maxTokens`, the cap is unknown here; the continuation
-  must at least be able to repeat what the truncated response produced, so observed output
-  stands in for the ceiling. (When a provider such as `ppie-custom-provider` 0.2.0
-  registers the context window as `maxTokens`, that positive value is used directly.)
+  When a model reports no positive `maxTokens` (or one at least as large as the context
+  window), the continuation must at least be able to repeat what the truncated response
+  produced, so observed output stands in for the ceiling instead of forcing compaction on
+  a nearly empty context.
 - Dev dependency ranges on `@earendil-works/pi-*` move to `^1.5.2`.

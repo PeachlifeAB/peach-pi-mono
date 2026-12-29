@@ -1,0 +1,5 @@
+{"type":"session","timestamp":"2026-07-18T02:40:00.000Z"}
+{"type":"model_change","timestamp":"2026-07-18T02:40:01.000Z"}
+{"type":"compaction","timestamp":"2026-07-18T02:42:00.000Z"}
+{"type":"message","timestamp":"2026-07-18T02:44:23.566Z","message":{"role":"assistant","stopReason":"error","errorMessage":"prefill_memory_exceeded: memory guard limit reached"}}
+{"type":"message","timestamp":"2026-07-18T02:46:00.000Z","message":{"role":"assistant","stopReason":"error","errorMessage":"prefill_memory_exceeded: memory guard limit reached"}}

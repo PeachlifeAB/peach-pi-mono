@@ -1,0 +1,60 @@
+[
+  {
+    "message": {
+      "role": "user",
+      "content": [{ "type": "text", "text": "Inspect the project status." }],
+      "timestamp": 1700000000000
+    }
+  },
+  {
+    "message": {
+      "role": "assistant",
+      "content": [
+        { "type": "text", "text": "Checking files." },
+        { "type": "toolCall", "id": "call_0", "name": "bash", "arguments": { "command": "ls" } }
+      ],
+      "api": "openai-codex-responses",
+      "provider": "openai-codex",
+      "model": "gpt-5.1-codex",
+      "usage": {
+        "input": 20,
+        "output": 10,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "totalTokens": 30,
+        "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0, "total": 0 }
+      },
+      "stopReason": "toolUse",
+      "timestamp": 1700000001000
+    }
+  },
+  {
+    "message": {
+      "role": "toolResult",
+      "toolCallId": "call_0",
+      "toolName": "bash",
+      "content": [{ "type": "text", "text": "README.md\n" }],
+      "isError": false,
+      "timestamp": 1700000002000
+    }
+  },
+  {
+    "message": {
+      "role": "assistant",
+      "content": [{ "type": "text", "text": "Found README.md." }],
+      "api": "openai-codex-responses",
+      "provider": "openai-codex",
+      "model": "gpt-5.1-codex",
+      "usage": {
+        "input": 40,
+        "output": 8,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "totalTokens": 48,
+        "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0, "total": 0 }
+      },
+      "stopReason": "stop",
+      "timestamp": 1700000003000
+    }
+  }
+]

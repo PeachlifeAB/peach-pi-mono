@@ -135,11 +135,11 @@ class ScriptedWebSocket {
 	}
 }
 
-/** The message history from session 01a137cd, sanitized (see test/fixtures). */
+/** Synthetic message history matching a Codex Responses session shape (see test/data). */
 export function loadSessionHistory(): AgentMessage[] {
-	const entries = JSON.parse(
-		readFileSync(new URL("../fixtures/session-01a137cd-history.json", import.meta.url), "utf8"),
-	) as { message: AgentMessage }[];
+	const entries = JSON.parse(readFileSync(new URL("../data/session-history.json", import.meta.url), "utf8")) as {
+		message: AgentMessage;
+	}[];
 	return entries.map((entry) => entry.message);
 }
 

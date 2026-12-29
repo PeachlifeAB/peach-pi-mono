@@ -58,3 +58,22 @@ test("a declared output cap keeps the existing rule: headroom must fit the decla
 	assert.equal(classifyContextPressure(ctx(256_000, 16_384), truncated(16_384, 106_474)), "has-headroom");
 	assert.equal(classifyContextPressure(ctx(256_000, 16_384), truncated(4_000, 245_000)), "needs-compaction");
 });
+
+test("387k window with 16k in and 8k out has headroom for maxTokens 0, 387000, and 32000", () => {
+	const message = {
+		role: "assistant",
+		stopReason: "length",
+		content: "x".repeat(50),
+		usage: {
+			input: 16_000,
+			cacheRead: 0,
+			cacheWrite: 0,
+			output: 8_000,
+			totalTokens: 24_000,
+			cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+		},
+	};
+	for (const maxTokens of [0, 387_000, 32_000]) {
+		assert.equal(classifyContextPressure(ctx(387_000, maxTokens), message), "has-headroom", `maxTokens=${maxTokens}`);
+	}
+});
