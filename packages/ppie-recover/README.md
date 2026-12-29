@@ -197,9 +197,13 @@ npm run test:coverage  # Run both suites through c8 and enforce the committed ba
 npm run trace:once     # Snapshot provider and extension diagnostics into .dog/trace.log
 ```
 
-> **Observation Caveat:** Core compaction and detached retry loops are
-> bypassed during pipeline printing. To inspect recovery in action, run in
-> interactive mode or fork a live session. See [`docs/smoke-testing.md`](./docs/smoke-testing.md).
+> **One-shot modes (`-p`, text or JSON):** Pi exits as soon as the run settles,
+> so detached retry timers and post-settle compaction coordinators cannot run
+> there. In `print` and `json` modes, `ppie-recover` leaves transient/5xx retries,
+> context-overflow compaction, and compaction-gated length stops to Pi's built-in
+> handling (while keeping `max_attempts: 0` vetoes, emergency pruning on retries,
+> and synchronous follow-ups for cut-off replies active). Interactive and RPC
+> sessions keep the full detached recovery loop.
 
 ## 📄 License
 

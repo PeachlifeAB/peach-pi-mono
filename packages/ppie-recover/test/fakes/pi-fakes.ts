@@ -109,7 +109,7 @@ export class PiFakeCore {
 
 export class CtxFakeCore {
 	readonly hasUI = true;
-	readonly mode = "tui" as const;
+	mode: "tui" | "rpc" | "json" | "print" = "tui";
 	model: unknown;
 	scopedModels: Array<{ model: unknown }> = [];
 	branch: SessionEntry[] = [];

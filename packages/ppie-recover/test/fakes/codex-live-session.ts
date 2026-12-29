@@ -164,6 +164,7 @@ export async function startLiveCodexSession(options: {
 	history: AgentMessage[];
 	sockets: SocketScript[];
 	retryWaitSeconds: number;
+	mode?: ExtensionContext["mode"];
 	/** pi core settings, e.g. the user's `retry` block; defaults to pi's in-memory defaults. */
 	piSettings?: Parameters<typeof SettingsManager.inMemory>[0];
 }): Promise<LiveCodexSession> {
@@ -233,6 +234,7 @@ export async function startLiveCodexSession(options: {
 
 	const piCore = new PiFakeCore();
 	const ctxCore = new CtxFakeCore();
+	if (options.mode !== undefined) ctxCore.mode = options.mode;
 	Object.defineProperty(ctxCore, "sessionManager", { value: sessionManager });
 	ctxCore.attachAgentState(agent.state);
 	const pi = asExtensionApi(piCore);

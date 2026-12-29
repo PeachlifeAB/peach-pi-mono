@@ -177,4 +177,8 @@ export function visibleTextLength(message: MessageShape): number {
 	}, 0);
 }
 
+export function isOneShotMode(ctx: { mode?: unknown } | undefined): boolean {
+	return ctx?.mode === "print" || ctx?.mode === "json";
+}
+
 export { shouldStopUnshrunkOverflowReplay } from "./retry-replay-guard.ts";

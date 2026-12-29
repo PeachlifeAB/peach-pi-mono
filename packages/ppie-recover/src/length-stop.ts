@@ -13,7 +13,7 @@ import {
 } from "./length-stop-classification.ts";
 import type { PendingMessagesGate } from "./pending-messages.ts";
 import type { RecoveryBudgetDecision } from "./recovery-budget.ts";
-import { type MessageShape, visibleTextLength } from "./retry-utils.ts";
+import { isOneShotMode, type MessageShape, visibleTextLength } from "./retry-utils.ts";
 import type { RecoveryStopCause } from "./setting-tips.ts";
 import { attemptSuffix } from "./status.ts";
 
@@ -133,6 +133,7 @@ export function createLengthStopHandler({
 		}
 
 		if (plan === "compact-then-regenerate" || plan === "compact-then-follow-up") {
+			if (isOneShotMode(ctx)) return;
 			const requestGeneration = recoveryGeneration;
 			const hostRequestIsCurrent = createCurrentRequestCheck();
 			const requestIsCurrent = () => requestGeneration === recoveryGeneration && hostRequestIsCurrent();

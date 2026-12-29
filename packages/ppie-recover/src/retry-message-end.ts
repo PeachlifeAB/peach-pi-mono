@@ -11,7 +11,7 @@ import type { createOverflowRecovery } from "./overflow-recovery.ts";
 import type { ResponsesOutputBudgetRecovery } from "./responses-output-budget-recovery.ts";
 import type { RetryAdmission } from "./retry-admission.ts";
 import type { Guarded, NotifyLevel } from "./retry-hooks.ts";
-import { isKeepaliveFrame, type MessageShape } from "./retry-utils.ts";
+import { isKeepaliveFrame, isOneShotMode, type MessageShape } from "./retry-utils.ts";
 import { registerRetryVeto } from "./retry-veto.ts";
 import type { createWatchdog } from "./watchdog.ts";
 
@@ -62,6 +62,7 @@ export function registerRetryMessageEnd(options: {
 	};
 	const handleProviderError = (ctx: ExtensionContext, message: MessageShape, errorMessage: string): void => {
 		const errorClass = classifyError(errorMessage);
+		const oneShot = isOneShotMode(ctx);
 		if (options.isUserAborted()) return;
 		if (errorClass === "transient" && !TRANSIENT_RE.test(errorMessage)) {
 			options.notify(
@@ -71,12 +72,12 @@ export function registerRetryMessageEnd(options: {
 		}
 		const { signature } = recovery.classifyAndTrack(errorMessage);
 		if (options.admission.neverRetries(errorMessage)) {
-			if (routeFallback(ctx, message, errorMessage, errorClass)) return;
+			if (!oneShot && routeFallback(ctx, message, errorMessage, errorClass)) return;
 			options.notify(`Non-retryable error (not retried): ${errorMessage.slice(0, 120)}`, "error");
 			return;
 		}
 		if (options.admission.retryBudgetExhausted(errorMessage)) {
-			if (routeFallback(ctx, message, errorMessage, errorClass)) return;
+			if (!oneShot && routeFallback(ctx, message, errorMessage, errorClass)) return;
 			options.notify(
 				`Rule "${options.admission.ruleFor(errorMessage)}" gave up; stopping automatic recovery: ${errorMessage.slice(0, 120)}`,
 				"error",
@@ -84,6 +85,10 @@ export function registerRetryMessageEnd(options: {
 			options.onRetriesExhausted?.();
 			return;
 		}
+		// One-shot modes exit as soon as session.prompt() settles, so detached
+		// retry timers and post-settle coordinator waits never fire. Leave retry
+		// and compaction to Pi while keeping emergency pruning armed above.
+		if (oneShot) return;
 		if (/Context overflow recovery failed/i.test(errorMessage)) {
 			options.triggerRetry(ctx);
 			return;
@@ -125,7 +130,7 @@ export function registerRetryMessageEnd(options: {
 			return;
 		}
 		// A provider-exhausted outgoing cap gets one mapped-field repair before ordinary length recovery.
-		if (options.responsesOutputBudget.classifyMessageEnd(message, ctx)) return;
+		if (!isOneShotMode(ctx) && options.responsesOutputBudget.classifyMessageEnd(message, ctx)) return;
 		if (isOutputBudgetExhaustion(message)) {
 			lengthStop.handle(ctx, { ...message, stopReason: "length" });
 			return;
