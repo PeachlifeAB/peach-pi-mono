@@ -15,4 +15,4 @@
 - **Startup discovery failure is logged once per process** (`discovery_failed`) and the
   catalog-fill path emits a one-time registration notice when a discovered model's
   output cap differs from what the server declares.
-- Dev dependency ranges on `@earendil-works/pi-*` move to `^1.5.2`.
+- Dev dependency ranges on `@earendil-works/pi-*` move to `^1.12.0`.

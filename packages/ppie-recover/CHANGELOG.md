@@ -21,4 +21,12 @@
   window), the continuation must at least be able to repeat what the truncated response
   produced, so observed output stands in for the ceiling instead of forcing compaction on
   a nearly empty context.
-- Dev dependency ranges on `@earendil-works/pi-*` move to `^1.5.2`.
+- **One-shot modes (`-p`, text or JSON) leave retries and post-settle compaction to Pi.**
+  Previously `ppie-recover` acquired its driving lock and blocked Pi's `_prepareRetry`
+  while scheduling timers that could never fire before `runPrintMode` exited, ending
+  recoverable connection drops and 5xx errors immediately. In `print` and `json` modes,
+  `ppie-recover` no longer starts detached retries, post-settle compaction waits,
+  stale-cap repairs, or model fallbacks; Pi handles retries and context-overflow
+  compaction while `max_attempts: 0` vetoes, emergency pruning, and synchronous
+  cut-off-reply follow-ups remain active. Interactive and RPC sessions are unchanged.
+- Dev dependency ranges on `@earendil-works/pi-*` move to `^1.12.0`.

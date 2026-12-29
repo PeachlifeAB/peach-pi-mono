@@ -65,7 +65,8 @@ scratchpad/
 /docs/adr
 /.harness-hash
 /.trail/
-/.husky
+/.husky/*
+!/.husky/pre-commit
 /.qlty
 /AGENTS.md
 /CLAUDE.md

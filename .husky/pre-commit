@@ -1,0 +1,14 @@
+#!/bin/sh
+
+STAGED_FILES=$(git diff --cached --name-only)
+
+# Lockfile changes are reviewed code. Committing one silently changes what
+# every other machine installs, so it needs an explicit opt-in.
+if echo "$STAGED_FILES" | grep -q '^pnpm-lock\.yaml$'; then
+	if [ "$PI_ALLOW_LOCKFILE_CHANGE" != "1" ]; then
+		echo "pnpm-lock.yaml is staged. Re-run with PI_ALLOW_LOCKFILE_CHANGE=1 if that is intended."
+		exit 1
+	fi
+fi
+
+pnpm exec lint-staged --hide-all
