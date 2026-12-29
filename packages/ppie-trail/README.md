@@ -76,10 +76,20 @@ unchanged.
 
 ## Parity limits
 
-Graph context, repo/personal learnings, pre-edit guidance, command guards,
+Graph, repo/personal learnings, pre-edit guidance, command guards,
 post-edit overlaps, turn-end sync and status rendering delegate to upstream.
-A pre-edit learning blocks that tool call with the guidance so the model reads it
-before retrying; Pi cannot inject context directly from a tool-call handler.
+In Pi 1.12.0, `ToolCallEventResult` only supports `{ block, reason, terminate }`,
+with no non-blocking context injection field; a pre-edit learning therefore
+blocks that tool call once with the guidance so the model reads it before retrying.
+
+The `trail` tool exposes `ask`, `grep`, `skeleton`, `callers`, `map`, `check`
+(graph freshness), `build`, `blast`, `note`, `check_learnings` (diff vs learnings),
+`status`, and `skills` (`list`, `show`, `off`, `forget`; enabling/restoring stays
+user-terminal-only). `list_todos` and `add_todos` load
+`plugin/rooms/server/src/{bring-todos,feed,store}.mjs` from the resolved Trail
+installation (no copied list or lock code) and are registered only when that
+installation ships them. `/ppie-trail todos` displays the same list in Pi, since
+Pi has no Trail pane.
 
 The extension normalizes Pi's active branch and reuses installed Trail's event
 folding in an isolated worker. Interactive-input receipts carry a text digest;
@@ -87,16 +97,18 @@ unverified historical, RPC and extension messages are not classified as human in
 Snapshots are rebuilt without accumulating replayed calls. The footer reports tool
 calls and failures; this does not enable transcript-dependent skill promotion.
 
-The private folding interface is enabled only for versions listed in
-`src/pi-trace.schema.json`. Other versions or invalid reports retain native hooks.
-Identity remains `pi`, tier `D`, with learning disabled. No Claude transcript or
-trust upgrade is fabricated; automatic learned-skill promotion remains unsupported.
+The private folding interface is enabled whenever `dist/trace/runs.js` exports
+`foldEvents` and its report validates against `src/pi-trace.schema.json`.
+Missing interfaces or invalid reports retain native hooks. Identity remains
+`pi`, tier `D`, with learning disabled. No Claude transcript or trust upgrade is
+fabricated; automatic learned-skill promotion remains unsupported.
 
 ## Upstream
 
-Graph and hook integration target latest Trail without a package version pin;
-the optional private folding interface has a tested-version allowlist. Where trail's own behavior is depended on, the source is cited by
-`file:line` so a reader can check whether it still says that.
+Graph, hook, and optional private folding integration target latest Trail
+without a package version allowlist; the folding report is validated against
+`src/pi-trace.schema.json`. Where trail's own behavior is depended on, the
+source is cited by `file:line` so a reader can check whether it still says that.
 
 The compatibility workflow, `.github/workflows/trail-nightly.yml`, tests this
 package against upstream `main` every Tuesday at 00:00 UTC. It distinguishes an

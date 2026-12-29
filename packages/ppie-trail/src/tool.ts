@@ -1,3 +1,6 @@
+import { formatLocalTodos } from "./local-todos.ts";
+import { ALLOWED_SKILL_ACTIONS, buildTrailArgs, TRAIL_COMMANDS } from "./tool-args.ts";
+
 // @ts-nocheck
 const DEFAULT_MAX_BYTES = 50 * 1024;
 const DEFAULT_MAX_LINES = 2000;
@@ -23,6 +26,7 @@ function truncateOutput(content: string, maxBytes = DEFAULT_MAX_BYTES, maxLines 
 export function registerTrailTool(
 	pi: any,
 	exec = (command: string, args: string[], options?: object) => pi.exec(command, args, options),
+	getInstalledRoot?: () => string | undefined,
 ) {
 	pi.registerTool({
 		name: "trail",
@@ -33,7 +37,9 @@ export function registerTrailTool(
 			"in `command` and its argument in `query` — never a shell string. " +
 			'E.g. {command:"grep", query:"assert_unloaded"} or {command:"ask", query:"how does X work", source:true}. ' +
 			"ask=locate+understand, grep=every occurrence, skeleton=one file's API (query is the path), " +
-			"callers=who uses a symbol, map=repo orientation (no query), check=graph freshness, build=reindex.",
+			"callers=who uses a symbol, map=repo orientation (no query), check=graph freshness, build=reindex, " +
+			"blast=diff blast radius, note=save a learning (query is the body), check_learnings=check diff against learnings, " +
+			"status=code map and learnings summary, skills=inspect or disable local skills.",
 		promptSnippet: "Query repository architecture graph, symbols, and dependencies via trail",
 
 		promptGuidelines: [
@@ -48,7 +54,7 @@ export function registerTrailTool(
 			properties: {
 				command: {
 					type: "string",
-					enum: ["ask", "grep", "skeleton", "callers", "map", "check", "build"],
+					enum: [...TRAIL_COMMANDS],
 					description: "The trail sub-command to run",
 				},
 				query: {
@@ -76,7 +82,42 @@ export function registerTrailTool(
 				full: {
 					type: "boolean",
 					description:
-						"With command=ask, requests whole definition spans. Currently a no-op in trail 0.16.0 — an excerpt ending in '(+N more lines; open <file>:L<a>-L<b>)' already names the exact span, so read that line range directly instead.",
+						"With command=ask and source=true: inline whole definition spans instead of the default ≤8-line crux excerpts.",
+				},
+				base: {
+					type: "string",
+					description: "With blast or check_learnings: git ref to compare against (e.g. origin/main).",
+				},
+				format: {
+					type: "string",
+					enum: ["text", "markdown", "mermaid", "json"],
+					description: "With blast: output format.",
+				},
+				title: {
+					type: "string",
+					description: "With note: short title for the learning.",
+				},
+				personal: {
+					type: "boolean",
+					description: "With note: save under ~/.trail as a personal learning instead of .trail/learnings/.",
+				},
+				touches: {
+					type: "string",
+					description: "With note: comma-separated files or file#Symbol the learning is about.",
+				},
+				replaces: {
+					type: "string",
+					description: "With note: filename in .trail/learnings/ that this learning supersedes.",
+				},
+				anyway: {
+					type: "boolean",
+					description: "With note: save even if Trail's quality checks reject it.",
+				},
+				skillAction: {
+					type: "string",
+					enum: [...ALLOWED_SKILL_ACTIONS],
+					description:
+						"With skills: list (default), show, off, or forget (enable/restore stay user-terminal-only).",
 				},
 				fixed: {
 					type: "boolean",
@@ -93,47 +134,14 @@ export function registerTrailTool(
 			if (signal?.aborted) {
 				return { content: [{ type: "text", text: "Trail query cancelled." }] };
 			}
-			const NEEDS_QUERY: Record<string, string> = {
-				ask: "a question or task",
-				grep: "a literal or pattern to search for",
-				skeleton: "a file path",
-				callers: "a symbol name",
-			};
-			const needed = NEEDS_QUERY[params.command];
-			if (needed && !String(params.query ?? "").trim()) {
+			const built = buildTrailArgs(params);
+			if (!built.ok) {
 				return {
-					content: [
-						{
-							type: "text",
-							text:
-								`trail ${params.command} needs ${needed} in the \`query\` parameter. ` +
-								`Retry as {command:"${params.command}", query:"..."}.`,
-						},
-					],
+					content: [{ type: "text", text: built.error }],
 					isError: true,
 				};
 			}
-			const args: string[] = params.command === "check" ? ["build", "--check"] : [params.command];
-			if (params.query) {
-				const cleanQuery = params.query.startsWith("@") ? params.query.slice(1) : params.query;
-				args.push(cleanQuery);
-			}
-
-			const flag = (v: unknown) => v === true || (typeof v === "string" && v.toLowerCase() === "true");
-			if (params.command === "ask") {
-				if (flag(params.source) || flag(params.full)) args.push("--source");
-				if (flag(params.full)) args.push("--full");
-				if (params.inPath) args.push("--in", params.inPath);
-				if (params.limit) args.push("-n", String(params.limit));
-			} else if (params.command === "grep") {
-				if (flag(params.fixed)) args.push("--fixed");
-				if (params.inPath) args.push("--in", params.inPath);
-			} else if (params.command === "callers") {
-				if (params.direction) args.push("--direction", params.direction);
-				if (params.depth) args.push("--depth", params.depth);
-			} else if (params.command === "map" && params.limit) {
-				args.push("--max-dirs", String(params.limit));
-			}
+			const { args } = built;
 			onUpdate?.({
 				content: [{ type: "text", text: `Running: trail ${args.join(" ")}...` }],
 			});
@@ -150,6 +158,10 @@ export function registerTrailTool(
 		description: "Run a trail command and inspect repository graph state",
 		handler: async (args: string, ctx: any) => {
 			const parts = (args || "").trim().split(/\s+/).filter(Boolean);
+			if (parts[0] === "todos" && parts.length === 1) {
+				ctx.ui?.notify?.(await formatLocalTodos(getInstalledRoot?.()), "info");
+				return;
+			}
 			const res = await exec("trail", parts.length > 0 ? parts : ["map"]);
 			ctx.ui?.notify?.(res.stdout || res.stderr || "No trail output received", "info");
 		},

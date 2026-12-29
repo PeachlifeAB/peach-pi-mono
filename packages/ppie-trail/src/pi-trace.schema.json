@@ -12,6 +12,5 @@
     "toolCalls": { "type": "integer", "minimum": 0 },
     "failedCount": { "type": "integer", "minimum": 0 },
     "compactions": { "type": "integer", "minimum": 0 }
-  },
-  "$defs": { "compatibleVersion": { "enum": ["0.28.0"] } }
+  }
 }

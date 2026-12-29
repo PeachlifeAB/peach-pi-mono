@@ -57,14 +57,14 @@ export function createHarness(options: HarnessOptions = {}) {
 	const status: (string | undefined)[] = [];
 	const notices: string[] = [];
 	const messages: { message: unknown; options: unknown }[] = [];
-	let tool: any;
+	const tools = new Map<string, any>();
 	let command: any;
 
 	const pi = {
 		sendMessage: (message: unknown, options: unknown) => messages.push({ message, options }),
 		on: (event: string, handler: any) => handlers.set(event, handler),
 		registerTool: (definition: any) => {
-			tool = definition;
+			tools.set(definition.name, definition);
 		},
 		registerCommand: (_name: string, definition: any) => {
 			command = definition;
@@ -114,10 +114,11 @@ export function createHarness(options: HarnessOptions = {}) {
 		notices,
 		messages,
 		get tool() {
-			return tool;
+			return tools.get("trail");
 		},
+		getTool: (name: string) => tools.get(name),
 		emit: (event: string, payload: any = {}) => handlers.get(event)?.(payload, ctx),
-		runTool: (params: any) => tool.execute("id", params, undefined, undefined, ctx),
+		runTool: (params: any) => tools.get("trail").execute("id", params, undefined, undefined, ctx),
 		runCommand: (args: string) => command.handler(args, ctx),
 	};
 }

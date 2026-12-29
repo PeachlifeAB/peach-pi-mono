@@ -106,4 +106,75 @@ describe("trail tool", () => {
 		expect(harness.calls.map((call) => call.args)).toEqual([["map"], ["grep", "packages/ppie-trail"]]);
 		expect(harness.notices).toEqual(["No trail output received", "No trail output received"]);
 	});
+
+	it("exposes blast, note, check_learnings, status, and safe skills actions", async () => {
+		const harness = createHarness();
+
+		await harness.runTool({ command: "blast", base: "origin/main", depth: "all", format: "markdown" });
+		expect(harness.calls.at(-1)?.args).toEqual([
+			"blast",
+			"--base",
+			"origin/main",
+			"--depth",
+			"all",
+			"--format",
+			"markdown",
+		]);
+
+		await harness.runTool({
+			command: "note",
+			title: "Retry rule",
+			query: "Leave one-shot retries to Pi",
+			personal: "true",
+			touches: "src/retry.ts",
+			replaces: "old.md",
+			anyway: true,
+		});
+		expect(harness.calls.at(-1)?.args).toEqual([
+			"note",
+			"-m",
+			"Leave one-shot retries to Pi",
+			"--json",
+			"--title",
+			"Retry rule",
+			"--personal",
+			"--touches",
+			"src/retry.ts",
+			"--replaces",
+			"old.md",
+			"--anyway",
+		]);
+
+		await harness.runTool({ command: "check_learnings", base: "origin/main" });
+		expect(harness.calls.at(-1)?.args).toEqual(["check", "--json", "--base", "origin/main"]);
+
+		await harness.runTool({ command: "status" });
+		expect(harness.calls.at(-1)?.args).toEqual(["status", "--json"]);
+
+		await harness.runTool({ command: "skills" });
+		expect(harness.calls.at(-1)?.args).toEqual(["skills", "--json"]);
+
+		await harness.runTool({ command: "skills", skillAction: "show", query: "my-skill" });
+		expect(harness.calls.at(-1)?.args).toEqual(["skills", "show", "my-skill", "--json"]);
+	});
+
+	it("rejects missing note body and user-terminal-only skills actions", async () => {
+		const harness = createHarness();
+
+		const emptyNote = await harness.runTool({ command: "note" });
+		expect(emptyNote.isError).toBe(true);
+		expect(emptyNote.content[0].text).toContain("learning body text");
+
+		const enableSkill = await harness.runTool({ command: "skills", skillAction: "on", query: "foo" });
+		expect(enableSkill.isError).toBe(true);
+		expect(enableSkill.content[0].text).toContain("user-terminal-only");
+		expect(harness.calls).toHaveLength(0);
+	});
+
+	it("describes --full as supported rather than the stale 0.16.0 no-op", () => {
+		const { tool } = createHarness();
+		expect(tool.parameters.properties.full.description).not.toContain("0.16.0");
+		expect(tool.parameters.properties.full.description).not.toContain("no-op");
+		expect(tool.parameters.properties.full.description).toContain("whole definition spans");
+	});
 });

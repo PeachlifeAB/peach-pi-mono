@@ -68,11 +68,31 @@ describe("isolated Pi trace integration", () => {
 		expect(status.at(-1)).toBe("Pi trace: 1 calls, 0 failed · learning off");
 	});
 
-	it("rejects untested installed versions before loading their private module", async () => {
-		const { cwd, session, trace, ctx, status } = setup("0.29.0");
-		await expect(foldPiTrace(cwd, session, cwd)).rejects.toThrow("Unsupported Trail trace version");
-		await expect(trace.refresh(ctx)).resolves.toBeUndefined();
-		expect(status.at(-1)).toBe("Pi trace unavailable · native hooks retained");
+	it("accepts unlisted trail versions while keeping tier D and learning disabled", async () => {
+		for (const version of ["0.31.0", "0.99.0"]) {
+			const { cwd, session } = setup(version);
+			const report = await foldPiTrace(cwd, session, cwd);
+			expect(report).toMatchObject({ host: "pi", tier: "D", learn: false, toolCalls: 1, failedCount: 1 });
+		}
+	});
+
+	it("retains native hooks when foldEvents is missing or the report fails schema validation", async () => {
+		const missing = setup("0.99.0");
+		writeFileSync(path.join(missing.cwd, "dist", "trace", "runs.js"), "export const notFold = 1;\n");
+		await expect(foldPiTrace(missing.cwd, missing.session, missing.cwd)).rejects.toThrow(
+			"Trail trace interface unavailable",
+		);
+		await expect(missing.trace.refresh(missing.ctx)).resolves.toBeUndefined();
+		expect(missing.status.at(-1)).toBe("Pi trace unavailable · native hooks retained");
+
+		const invalid = setup("0.99.0");
+		writeFileSync(
+			path.join(invalid.cwd, "dist", "trace", "runs.js"),
+			"export function foldEvents() { return { compactions: 'bad' }; }\n",
+		);
+		await expect(foldPiTrace(invalid.cwd, invalid.session, invalid.cwd)).rejects.toThrow(
+			"Invalid Trail Pi trace report",
+		);
 	});
 
 	it("discards results when the active session changes during processing", async () => {

@@ -8,9 +8,6 @@ import { normalizePiSession } from "./pi-dialect.ts";
 const schema = JSON.parse(readFileSync(new URL("./pi-trace.schema.json", import.meta.url), "utf8"));
 
 export async function foldPiTrace(root: string, session: { cwd: string }, trailHome: string) {
-	const version = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8")).version;
-	if (!new Ajv2020().compile(schema.$defs.compatibleVersion)(version))
-		throw new Error(`Unsupported Trail trace version: ${version}`);
 	const { foldEvents } = await import(pathToFileURL(path.join(root, "dist", "trace", "runs.js")).href);
 	if (typeof foldEvents !== "function") throw new Error("Trail trace interface unavailable");
 	const normalized = normalizePiSession(session);

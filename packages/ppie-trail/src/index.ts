@@ -14,6 +14,7 @@ import {
 	waitForIndexBuild,
 } from "./index-build.ts";
 import { binaryVersion, loadTrailFormat, versionSkewStatus } from "./installation.ts";
+import { registerLocalTodos } from "./local-todos.ts";
 import { createPiTrace } from "./pi-trace.ts";
 import { ownUntilShutdown, stopWatching, supervisedExec } from "./process-supervision.ts";
 import { registerTrailTool } from "./tool.ts";
@@ -51,7 +52,6 @@ export default function (
 
 	let rootVersion: string | null = null;
 	let binaryVersionSeen: string | null = null;
-
 	let session: any = { injectedPointers: [], nudges: 0 };
 	let oriented = false;
 	let orientationBlock: string | null = null;
@@ -134,6 +134,7 @@ export default function (
 
 		const loaded = await loadTrailFormat(cwd, exec, dependencies.formatRoots);
 		installedRoot = loaded?.root;
+		await registerLocalTodos(pi, installedRoot);
 		trailFormat = loaded?.format ?? null;
 		mapDirFor = loaded?.mapDirFor;
 		const hookRunner = loaded?.root ? dependencies.hooks(loaded.root, rootFor) : undefined;
@@ -245,5 +246,5 @@ export default function (
 			}
 		}
 	});
-	registerTrailTool(pi, exec);
+	registerTrailTool(pi, exec, () => installedRoot);
 }
