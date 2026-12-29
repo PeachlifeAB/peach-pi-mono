@@ -40,6 +40,8 @@ interface HarnessOptions {
 	buildWaitMs?: number;
 	/** Override `formatRoots` when a test wants upstream `format.js` loaded. */
 	formatRoots?: readonly string[];
+	/** Override detected home directory for home-repo guard tests. */
+	homeDir?: string;
 }
 
 /**
@@ -92,6 +94,7 @@ export function createHarness(options: HarnessOptions = {}) {
 		// Stub spawn never fires exit unless the test drives it; tests covering
 		// cold-build waiting pass an explicit buildWaitMs.
 		buildWaitMs: options.buildWaitMs ?? 0,
+		homeDir: options.homeDir,
 	});
 
 	const ctx = {

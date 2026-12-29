@@ -1,4 +1,5 @@
 import * as fs from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
 
 /**
@@ -28,12 +29,30 @@ export function findRepoRoot(startDir: string): string | null {
 	}
 }
 
-function buildKey(repoRoot: string): string {
+function realPath(dir: string): string {
 	try {
-		return fs.realpathSync(repoRoot);
+		return fs.realpathSync(dir);
 	} catch {
-		return path.resolve(repoRoot);
+		return path.resolve(dir);
 	}
+}
+
+function isSameOrAncestor(candidate: string, target: string): boolean {
+	const rel = path.relative(candidate, target);
+	return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
+}
+
+/**
+ * True when `dir` is the user's home folder or an ancestor of it, comparing
+ * real paths so symlinked spellings of `HOME` still match.
+ */
+export function isHomeOrAncestor(dir: string, home: string = os.homedir()): boolean {
+	if (!home) return false;
+	return isSameOrAncestor(realPath(dir), realPath(home));
+}
+
+function buildKey(repoRoot: string): string {
+	return realPath(repoRoot);
 }
 
 type InflightBuild = {

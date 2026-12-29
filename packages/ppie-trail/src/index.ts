@@ -6,7 +6,13 @@ import { createGraphReader } from "./graph.ts";
 import { createHookBridge, type HookBridge } from "./hook-bridge.ts";
 import { appendToolResultText, createHookEvents } from "./hook-events.ts";
 import { type HookRunner, runHook } from "./hook-process.ts";
-import { DEFAULT_BUILD_WAIT_MS, findRepoRoot, startIndexBuild, waitForIndexBuild } from "./index-build.ts";
+import {
+	DEFAULT_BUILD_WAIT_MS,
+	findRepoRoot,
+	isHomeOrAncestor,
+	startIndexBuild,
+	waitForIndexBuild,
+} from "./index-build.ts";
 import { binaryVersion, loadTrailFormat, versionSkewStatus } from "./installation.ts";
 import { createPiTrace } from "./pi-trace.ts";
 import { ownUntilShutdown, stopWatching, supervisedExec } from "./process-supervision.ts";
@@ -16,12 +22,14 @@ const MIN_PROMPT_CHARS = 12;
 export default function (
 	pi: any,
 	dependencies: {
-		hooks: (root: string) => HookRunner | undefined;
+		hooks: (root: string, resolveProjectDir?: (cwd: string) => string) => HookRunner | undefined;
 		formatRoots?: readonly string[];
 		exec?: (command: string, args: string[], options?: object) => Promise<unknown>;
 		buildWaitMs?: number;
+		homeDir?: string;
 	} = {
-		hooks: (root) => (event, input) => runHook(root, event, input),
+		hooks: (root, resolveProjectDir) => (event, input) =>
+			runHook(root, event, input, process.env, resolveProjectDir?.(input.cwd) ?? input.cwd),
 	},
 ) {
 	const exec = dependencies.exec ?? supervisedExec;
@@ -29,8 +37,13 @@ export default function (
 	let upstream: HookBridge | undefined;
 	let installedRoot: string | undefined;
 	let activeRepoRoot: string | null = null;
+	let buildBlockedAtHome = false;
 	const rootFor = (cwd: string) =>
-		fs.existsSync(indexPath(cwd)) || hasGraph(cwd) ? cwd : (activeRepoRoot ?? findRepoRoot(cwd) ?? cwd);
+		fs.existsSync(indexPath(cwd)) || hasGraph(cwd)
+			? cwd
+			: buildBlockedAtHome
+				? cwd
+				: (activeRepoRoot ?? findRepoRoot(cwd) ?? cwd);
 	const trace = createPiTrace(pi, () => installedRoot);
 	const upstreamEvents = createHookEvents(pi, () => upstream, trace, rootFor);
 	let totalTokensSaved = 0;
@@ -60,6 +73,7 @@ export default function (
 		const root = rootFor(cwd);
 		const segments = ["🌱 trail"];
 		if (!hasGraph(root)) {
+			if (buildBlockedAtHome) return;
 			segments.push(buildFailed ? "build failed — run trail build" : "indexing…");
 		} else {
 			const counts = graphCounts(root);
@@ -113,32 +127,40 @@ export default function (
 		pendingStartAfterBuild = false;
 		activeScope = null;
 		const cwd = ctx?.cwd || process.cwd();
-		activeRepoRoot = findRepoRoot(cwd);
-		updateStatusline(ctx);
+		const detectedRoot = findRepoRoot(cwd);
+		const homeRepo = detectedRoot !== null && isHomeOrAncestor(detectedRoot, dependencies.homeDir);
+		activeRepoRoot = detectedRoot;
+		buildBlockedAtHome = false;
 
 		const loaded = await loadTrailFormat(cwd, exec, dependencies.formatRoots);
 		installedRoot = loaded?.root;
 		trailFormat = loaded?.format ?? null;
 		mapDirFor = loaded?.mapDirFor;
-		const hookRunner = loaded?.root ? dependencies.hooks(loaded.root) : undefined;
+		const hookRunner = loaded?.root ? dependencies.hooks(loaded.root, rootFor) : undefined;
 		upstream = hookRunner ? createHookBridge(hookRunner) : undefined;
 		rootVersion = loaded?.rootVersion ?? null;
 		binaryVersionSeen = await binaryVersion(exec);
 
 		const repoRoot = activeRepoRoot;
 		if (!fs.existsSync(indexPath(cwd)) && repoRoot && !hasGraph(repoRoot)) {
-			buildFailed = false;
-			const build = startIndexBuild(
-				repoRoot,
-				(done) => launchBuild(repoRoot, done),
-				(ok) => {
-					buildFailed = !ok;
-					if (!ok) pendingStartAfterBuild = false;
-					updateStatusline(ctx);
-				},
-			);
-			const outcome = await waitForIndexBuild(build, buildWaitMs);
-			if (outcome === "timeout" && !hasGraph(repoRoot)) pendingStartAfterBuild = true;
+			if (homeRepo) {
+				// Never index a home directory (or ancestor) dotfiles repo; behave as outside Git.
+				activeRepoRoot = null;
+				buildBlockedAtHome = true;
+			} else {
+				buildFailed = false;
+				const build = startIndexBuild(
+					repoRoot,
+					(done) => launchBuild(repoRoot, done),
+					(ok) => {
+						buildFailed = !ok;
+						if (!ok) pendingStartAfterBuild = false;
+						updateStatusline(ctx);
+					},
+				);
+				const outcome = await waitForIndexBuild(build, buildWaitMs);
+				if (outcome === "timeout" && !hasGraph(repoRoot)) pendingStartAfterBuild = true;
+			}
 		}
 		updateStatusline(ctx);
 		if (upstream) await upstreamEvents.start(ctx);

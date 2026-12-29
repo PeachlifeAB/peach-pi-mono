@@ -1,3 +1,4 @@
+import * as path from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { HookBridge } from "./hook-bridge.ts";
 import type { HookInput } from "./hook-process.ts";
@@ -25,18 +26,32 @@ export function createHookEvents(
 	pi: ExtensionAPI,
 	current: () => HookBridge | undefined,
 	trace?: PiTrace,
-	resolveCwd: (cwd: string) => string = (cwd) => cwd,
+	resolveProjectDir: (cwd: string) => string = (cwd) => cwd,
 ) {
 	let prepared = false;
 	let continuing = false;
 	function input(ctx: ExtensionContext): HookInput {
-		return { cwd: resolveCwd(ctx.cwd), session_id: ctx.sessionManager.getSessionId() };
+		return { cwd: ctx.cwd, session_id: ctx.sessionManager.getSessionId() };
+	}
+	function startInput(ctx: ExtensionContext): HookInput {
+		return { cwd: resolveProjectDir(ctx.cwd), session_id: ctx.sessionManager.getSessionId() };
 	}
 	function toolInput(event: ToolEvent, ctx: ExtensionContext): HookInput {
+		const normalized = normalizePiTool(event.toolName, event.input);
+		const fields: Record<string, unknown> = normalized.tool_input;
+		const rawFile = fields.file_path;
+		if (typeof rawFile === "string" && rawFile.trim() && !path.isAbsolute(rawFile)) {
+			const absolute = path.resolve(ctx.cwd, rawFile);
+			normalized.tool_input = {
+				...fields,
+				file_path: absolute,
+				...(typeof fields.path === "string" ? { path: absolute } : {}),
+			};
+		}
 		return {
 			...input(ctx),
 			tool_use_id: event.toolCallId,
-			...normalizePiTool(event.toolName, event.input),
+			...normalized,
 			tool_response: event.content ? { content: event.content, isError: event.isError } : undefined,
 		};
 	}
@@ -120,7 +135,7 @@ export function createHookEvents(
 	});
 	pi.on("session_compact", async (_event, ctx) => {
 		try {
-			await current()?.start(input(ctx));
+			await current()?.start(startInput(ctx));
 			notices(ctx);
 		} catch (error) {
 			failure(ctx, error);
@@ -131,7 +146,7 @@ export function createHookEvents(
 			prepared = false;
 			continuing = false;
 			try {
-				await current()?.start(input(ctx));
+				await current()?.start(startInput(ctx));
 				notices(ctx);
 				await status(ctx);
 			} catch (error) {

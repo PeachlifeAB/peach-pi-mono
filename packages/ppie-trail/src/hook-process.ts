@@ -59,6 +59,7 @@ export async function runHook(
 	event: HookEvent,
 	input: HookInput,
 	env: NodeJS.ProcessEnv = process.env,
+	projectDir: string = input.cwd,
 ): Promise<HookReply> {
 	const serializedInput = JSON.stringify(input);
 	if (!validateInput(JSON.parse(serializedInput)))
@@ -68,7 +69,7 @@ export async function runHook(
 	const output = await runWorker(worker, [modulePath, event], serializedInput, input.cwd, {
 		...env,
 		TRAIL_INVOKED_AS: "trail",
-		CLAUDE_PROJECT_DIR: input.cwd,
+		CLAUDE_PROJECT_DIR: projectDir,
 	});
 	if (event === "statusline") return { status: output };
 	if (!output) return {};
