@@ -30,9 +30,14 @@ process-tree kill. Upstream sync work that detaches on purpose is adopted until
 shutdown rather than abandoned. A stalled child is force-killed; SIGTERM alone
 is not treated as exit.
 
-Three of those behaviors need no prompting: a repository with no graph is
-indexed in the background at session start, any file a tool names reports what
-depends on it, and retrieval narrows to the sub-project being worked on.
+Three of those behaviors need no prompting: a Git repository or linked worktree
+with no graph is indexed from its top folder before the first turn (walking up
+from subfolders, sharing one build across concurrent sessions, and waiting up to
+5 s so small and medium repos orient on turn 1 while larger repos finish in the
+background and orient on the first turn after completion), any file a tool names
+reports what depends on it, and retrieval narrows to the sub-project being
+worked on. If `trail` is missing or the build fails, the session starts without
+blocking.
 
 The package also ships the `trail` skill (`skills/trail/SKILL.md`), declared in
 `package.json` under `pi.skills`, so enabling the extension puts the skill in

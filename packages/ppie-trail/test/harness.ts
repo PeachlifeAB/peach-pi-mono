@@ -36,6 +36,10 @@ interface HarnessOptions {
 	/** The session directory handlers see. Defaults to the process cwd. */
 	cwd?: string;
 	exec?: (command: string, args: string[]) => unknown;
+	/** Maximum wait for cold `trail build` in `session_start`. Defaults to production 5 s. */
+	buildWaitMs?: number;
+	/** Override `formatRoots` when a test wants upstream `format.js` loaded. */
+	formatRoots?: readonly string[];
 }
 
 /**
@@ -81,7 +85,14 @@ export function createHarness(options: HarnessOptions = {}) {
 			};
 		},
 	};
-	register(pi, { hooks: () => options.hooks, formatRoots: [], exec: pi.exec });
+	register(pi, {
+		hooks: () => options.hooks,
+		formatRoots: options.formatRoots ?? [],
+		exec: pi.exec,
+		// Stub spawn never fires exit unless the test drives it; tests covering
+		// cold-build waiting pass an explicit buildWaitMs.
+		buildWaitMs: options.buildWaitMs ?? 0,
+	});
 
 	const ctx = {
 		sessionManager: { getSessionId: () => "pi-harness" },

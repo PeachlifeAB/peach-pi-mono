@@ -6,6 +6,7 @@ import { createGraphReader } from "./graph.ts";
 import { createHookBridge, type HookBridge } from "./hook-bridge.ts";
 import { appendToolResultText, createHookEvents } from "./hook-events.ts";
 import { type HookRunner, runHook } from "./hook-process.ts";
+import { DEFAULT_BUILD_WAIT_MS, findRepoRoot, startIndexBuild, waitForIndexBuild } from "./index-build.ts";
 import { binaryVersion, loadTrailFormat, versionSkewStatus } from "./installation.ts";
 import { createPiTrace } from "./pi-trace.ts";
 import { ownUntilShutdown, stopWatching, supervisedExec } from "./process-supervision.ts";
@@ -18,15 +19,20 @@ export default function (
 		hooks: (root: string) => HookRunner | undefined;
 		formatRoots?: readonly string[];
 		exec?: (command: string, args: string[], options?: object) => Promise<unknown>;
+		buildWaitMs?: number;
 	} = {
 		hooks: (root) => (event, input) => runHook(root, event, input),
 	},
 ) {
 	const exec = dependencies.exec ?? supervisedExec;
+	const buildWaitMs = dependencies.buildWaitMs ?? DEFAULT_BUILD_WAIT_MS;
 	let upstream: HookBridge | undefined;
 	let installedRoot: string | undefined;
+	let activeRepoRoot: string | null = null;
+	const rootFor = (cwd: string) =>
+		fs.existsSync(indexPath(cwd)) || hasGraph(cwd) ? cwd : (activeRepoRoot ?? findRepoRoot(cwd) ?? cwd);
 	const trace = createPiTrace(pi, () => installedRoot);
-	const upstreamEvents = createHookEvents(pi, () => upstream, trace);
+	const upstreamEvents = createHookEvents(pi, () => upstream, trace, rootFor);
 	let totalTokensSaved = 0;
 	let trailFormat: any = null;
 
@@ -37,6 +43,7 @@ export default function (
 	let oriented = false;
 	let orientationBlock: string | null = null;
 	let buildFailed = false;
+	let pendingStartAfterBuild = false;
 	let activeScope: string | null = null;
 
 	const spawn = pi.spawn ?? nodeSpawn;
@@ -50,11 +57,12 @@ export default function (
 	function updateStatusline(ctx: any) {
 		if (!ctx?.ui) return;
 		const cwd = ctx?.cwd || process.cwd();
+		const root = rootFor(cwd);
 		const segments = ["🌱 trail"];
-		if (!hasGraph(cwd)) {
+		if (!hasGraph(root)) {
 			segments.push(buildFailed ? "build failed — run trail build" : "indexing…");
 		} else {
-			const counts = graphCounts(cwd);
+			const counts = graphCounts(root);
 			if (counts) segments.push(`${abbreviate(counts.nodes, 1)} nodes / ${abbreviate(counts.edges, 1)} edges`);
 		}
 		const skew = versionSkewStatus(rootVersion, binaryVersionSeen);
@@ -78,14 +86,35 @@ export default function (
 		}
 	}
 
+	function launchBuild(repoRoot: string, done: (ok: boolean) => void): void {
+		let build: any;
+		try {
+			build = spawn("trail", ["build", repoRoot], { stdio: "ignore" });
+		} catch {
+			done(false);
+			return;
+		}
+		if (typeof build?.pid === "number") ownUntilShutdown(build.pid);
+		build.on("exit", (code: number | null) => {
+			if (typeof build?.pid === "number") stopWatching(build.pid);
+			done(code === 0 && hasGraph(repoRoot));
+		});
+		build.on("error", () => {
+			if (typeof build?.pid === "number") stopWatching(build.pid);
+			done(false);
+		});
+	}
+
 	pi.on("session_start", async (_event: any, ctx: any) => {
 		totalTokensSaved = 0;
 		session = { injectedPointers: [], nudges: 0 };
 		oriented = false;
 		orientationBlock = null;
+		pendingStartAfterBuild = false;
 		activeScope = null;
-		updateStatusline(ctx);
 		const cwd = ctx?.cwd || process.cwd();
+		activeRepoRoot = findRepoRoot(cwd);
+		updateStatusline(ctx);
 
 		const loaded = await loadTrailFormat(cwd, exec, dependencies.formatRoots);
 		installedRoot = loaded?.root;
@@ -95,33 +124,37 @@ export default function (
 		upstream = hookRunner ? createHookBridge(hookRunner) : undefined;
 		rootVersion = loaded?.rootVersion ?? null;
 		binaryVersionSeen = await binaryVersion(exec);
+
+		const repoRoot = activeRepoRoot;
+		if (!fs.existsSync(indexPath(cwd)) && repoRoot && !hasGraph(repoRoot)) {
+			buildFailed = false;
+			const build = startIndexBuild(
+				repoRoot,
+				(done) => launchBuild(repoRoot, done),
+				(ok) => {
+					buildFailed = !ok;
+					if (!ok) pendingStartAfterBuild = false;
+					updateStatusline(ctx);
+				},
+			);
+			const outcome = await waitForIndexBuild(build, buildWaitMs);
+			if (outcome === "timeout" && !hasGraph(repoRoot)) pendingStartAfterBuild = true;
+		}
 		updateStatusline(ctx);
 		if (upstream) await upstreamEvents.start(ctx);
-
-		if (!fs.existsSync(path.join(cwd, ".git"))) return;
-		if (hasGraph(cwd)) return;
-
-		buildFailed = false;
-		const build = spawn("trail", ["build", cwd], { stdio: "ignore" });
-		if (typeof build.pid === "number") ownUntilShutdown(build.pid);
-		const finished = (ok: boolean) => {
-			buildFailed = !ok || !hasGraph(cwd);
-			updateStatusline(ctx);
-		};
-		build.on("exit", (code: number | null) => {
-			if (typeof build.pid === "number") stopWatching(build.pid);
-			finished(code === 0);
-		});
-
-		build.on("error", () => finished(false));
 	});
 
 	pi.on("before_agent_start", async (event: any, ctx: any) => {
-		if (upstream) return upstreamEvents.beforeAgent(event, ctx);
 		const cwd = ctx?.cwd || process.cwd();
+		const root = rootFor(cwd);
+		if (pendingStartAfterBuild && hasGraph(root)) {
+			pendingStartAfterBuild = false;
+			if (upstream) await upstreamEvents.start(ctx);
+		}
+		if (upstream) return upstreamEvents.beforeAgent(event, ctx);
 
 		updateStatusline(ctx);
-		if (!trailFormat || !fs.existsSync(indexPath(cwd))) return;
+		if (!trailFormat || !fs.existsSync(indexPath(root))) return;
 		const sections =
 			event?.systemPromptOptions && "sections" in event.systemPromptOptions
 				? event.systemPromptOptions.sections
@@ -130,15 +163,15 @@ export default function (
 		if (!oriented) {
 			oriented = true;
 			try {
-				const index = fs.readFileSync(indexPath(cwd), "utf8");
+				const index = fs.readFileSync(indexPath(root), "utf8");
 				orientationBlock = trailFormat.formatOrientation(
 					index,
 					undefined,
-					staleBanner(cwd),
+					staleBanner(root),
 					0,
 					false,
 					"",
-					path.relative(cwd, trailDir(cwd)),
+					path.relative(cwd, trailDir(root)),
 				);
 				firstOrientation = orientationBlock;
 			} catch {}
@@ -147,7 +180,7 @@ export default function (
 		const prompt = String(event?.prompt ?? "").trim();
 		if (prompt.length >= MIN_PROMPT_CHARS) {
 			const scope = activeScope ? ["--in", activeScope] : [];
-			const res = await runTrail(cwd, ["ask", prompt, cwd, "--json", "-n", "3", ...scope]);
+			const res = await runTrail(root, ["ask", prompt, root, "--json", "-n", "3", ...scope]);
 			if (res?.stdout) {
 				try {
 					pack = trailFormat.relevantRetrieval(JSON.parse(res.stdout), session) || null;

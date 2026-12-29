@@ -21,11 +21,16 @@ export function appendToolResultText(event: Pick<ToolEvent, "content" | "structu
 	};
 }
 
-export function createHookEvents(pi: ExtensionAPI, current: () => HookBridge | undefined, trace?: PiTrace) {
+export function createHookEvents(
+	pi: ExtensionAPI,
+	current: () => HookBridge | undefined,
+	trace?: PiTrace,
+	resolveCwd: (cwd: string) => string = (cwd) => cwd,
+) {
 	let prepared = false;
 	let continuing = false;
 	function input(ctx: ExtensionContext): HookInput {
-		return { cwd: ctx.cwd, session_id: ctx.sessionManager.getSessionId() };
+		return { cwd: resolveCwd(ctx.cwd), session_id: ctx.sessionManager.getSessionId() };
 	}
 	function toolInput(event: ToolEvent, ctx: ExtensionContext): HookInput {
 		return {
