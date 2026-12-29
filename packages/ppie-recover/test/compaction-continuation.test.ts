@@ -141,6 +141,7 @@ for (const owner of ["recovery", "external"] as const) {
 			if (event.type === "compaction_end") events.push(`end:busy=${session.isCompacting}`);
 		});
 		await session.bindExtensions({
+			mode: "tui",
 			onError: (error) => {
 				errors.push(error.error);
 				finishResolve();

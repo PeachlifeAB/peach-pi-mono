@@ -157,6 +157,7 @@ test("real AgentSession retries and repairs Response incomplete: max_tokens", { 
 		extensionRunnerRef: extensionRunnerRef as never,
 	});
 
+	await session.bindExtensions({ mode: "tui" });
 	try {
 		await session.prompt("start turn");
 		await secondRequest;
