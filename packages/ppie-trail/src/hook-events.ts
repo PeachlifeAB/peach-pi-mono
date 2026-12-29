@@ -16,8 +16,14 @@ interface ToolEvent {
 }
 
 export function appendToolResultText(event: Pick<ToolEvent, "content" | "structuredContent">, text: string) {
+	const items = event.content ?? [];
+	const last = items.at(-1);
+	const content =
+		last?.type === "text" && typeof last.text === "string"
+			? [...items.slice(0, -1), { ...last, text: last.text ? `${last.text}\n\n${text}` : text }]
+			: [...items, { type: "text" as const, text }];
 	return {
-		content: [...(event.content ?? []), { type: "text" as const, text }],
+		content,
 		...(event.structuredContent !== undefined ? { structuredContent: event.structuredContent } : {}),
 	};
 }

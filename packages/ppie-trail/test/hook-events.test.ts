@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { appendToolResultText } from "../src/hook-events.ts";
 import type { HookEvent, HookInput, HookReply, HookRunner } from "../src/hook-process.ts";
 import { createHarness, realWhich } from "./harness.ts";
 
@@ -126,5 +127,54 @@ describe("Pi hook lifecycle", () => {
 		expect(harness.status.at(-1)).toBe("Trail upstream status");
 		await harness.emit("session_shutdown");
 		expect(calls.at(-1)?.event).toBe("session-end");
+	});
+});
+
+describe("appendToolResultText", () => {
+	it("joins Trail's note onto a single text block after a blank line", () => {
+		const result = appendToolResultText({ content: [{ type: "text", text: "original" }] }, "trail note");
+		expect(result.content).toHaveLength(1);
+		expect(result.content[0]).toEqual({ type: "text", text: "original\n\ntrail note" });
+	});
+
+	it("keeps the block count unchanged when multiple blocks end with text", () => {
+		const result = appendToolResultText(
+			{ content: [{ type: "image" }, { type: "text", text: "first" }] },
+			"trail note",
+		);
+		expect(result.content).toHaveLength(2);
+		expect(result.content[0]).toEqual({ type: "image" });
+		expect(result.content[1]).toEqual({ type: "text", text: "first\n\ntrail note" });
+	});
+
+	it("adds a new text block when the last block is an image", () => {
+		const result = appendToolResultText(
+			{ content: [{ type: "text", text: "first" }, { type: "image" }] },
+			"trail note",
+		);
+		expect(result.content).toHaveLength(3);
+		expect(result.content[2]).toEqual({ type: "text", text: "trail note" });
+	});
+
+	it("keeps structuredContent unchanged", () => {
+		const structured = { text: "ok", lines: [{ anchor: "L1#ab", text: "export {};" }] };
+		const result = appendToolResultText(
+			{ content: [{ type: "text", text: "original" }], structuredContent: structured },
+			"trail note",
+		);
+		expect(result.content).toHaveLength(1);
+		expect(result.structuredContent).toBe(structured);
+	});
+
+	it("appends two notes to the same single text block without adding blocks", () => {
+		const structured = { lines: ["a", "b"] };
+		const once = appendToolResultText(
+			{ content: [{ type: "text", text: "original" }], structuredContent: structured },
+			"first note",
+		);
+		const twice = appendToolResultText(once, "second note");
+		expect(twice.content).toHaveLength(1);
+		expect(twice.content[0]).toEqual({ type: "text", text: "original\n\nfirst note\n\nsecond note" });
+		expect(twice.structuredContent).toBe(structured);
 	});
 });
