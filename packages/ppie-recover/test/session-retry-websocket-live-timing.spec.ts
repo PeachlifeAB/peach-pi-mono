@@ -10,8 +10,14 @@ afterEach(() => vi.useRealTimers());
 // Live shape from session 01a137cd: the first socket streams, then fails 80 s later with "WebSocket error".
 // The retry waits 16 s and opens a second socket, and the turn completes.
 test("live timing: a mid-stream WebSocket error after 80 s is retried after 16 s", async () => {
+	const history = loadSessionHistory();
+	history.push({
+		role: "user",
+		content: [{ type: "text", text: "x".repeat(LIVE_REQUEST_BYTES) }],
+		timestamp: 1700000005000,
+	});
 	const live = await startLiveCodexSession({
-		history: loadSessionHistory(),
+		history,
 		sockets: ["stream-then-fail-after-live-delay", "complete"],
 		retryWaitSeconds: LIVE_RETRY_WAIT_SECONDS,
 	});
