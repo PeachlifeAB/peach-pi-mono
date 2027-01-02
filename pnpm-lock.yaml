@@ -239,11 +239,11 @@ importers:
         specifier: 'catalog:'
         version: 2.6.10
       '@stryker-mutator/core':
-        specifier: 10.1.1
-        version: 10.1.1(@types/node@26.6.12)
+        specifier: 10.3.0
+        version: 10.3.0(@types/node@26.6.12)
       '@stryker-mutator/vitest-runner':
-        specifier: 10.1.1
-        version: 10.1.1(@stryker-mutator/core@10.1.1(@types/node@26.6.12))(vitest@5.1.2)
+        specifier: 10.3.0
+        version: 10.3.0(@stryker-mutator/core@10.3.0(@types/node@26.6.12))(vitest@5.1.2)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -263,11 +263,11 @@ importers:
         specifier: 'catalog:'
         version: 6.55.0
       lint-staged:
-        specifier: 17.7.0
-        version: 17.7.0
+        specifier: 17.7.1
+        version: 17.7.1
       syncpack:
-        specifier: 15.5.0
-        version: 15.5.0
+        specifier: 15.6.0
+        version: 15.6.0
       tsx:
         specifier: 'catalog:'
         version: 4.23.15
@@ -1480,27 +1480,27 @@ packages:
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
-  '@stryker-mutator/api@10.1.1':
-    resolution: {integrity: sha512-3s/ECsrD1Tf1WEB7amBk0HxjN7zgkabKvmqnI2C831rTNszJ6o2HoV9PVxtElDEWxb2+t4iavK5x25G+DTUOUA==}
+  '@stryker-mutator/api@10.3.0':
+    resolution: {integrity: sha512-dg/DaObhuzb8HFpmyio5tQ1eNHGoBm7HLbgkAXV8NfMfEQNTaP88IB1LscYSR95goqBhk044YDtWhAF6rnfuaQ==}
     engines: {node: '>=22.0.0'}
 
-  '@stryker-mutator/core@10.1.1':
-    resolution: {integrity: sha512-4xJAOCw9utJMLyrTk9gINi434tBxnyuwt8lU/InyoKagKd2/zh/2ui7ncWoD0qZeJrxClYzblg8iUh5ewBAB3Q==}
+  '@stryker-mutator/core@10.3.0':
+    resolution: {integrity: sha512-VTr3ivrttKbzHzvoHTeUM1uwIUqtEicct/znb6SL/ufAT5IWBUDIC0xHYSNBeak0j7fmR3FZo8qX5sHrDHu0oQ==}
     engines: {node: '>=22.0.0'}
     hasBin: true
 
-  '@stryker-mutator/instrumenter@10.1.1':
-    resolution: {integrity: sha512-Vyude2i8LhDciLV1q6J55KtdA7gZpRuMfZcBcmWV6hLHAvWocoPKnCKc5BlZt1mwGWkX3Olc0457I7Ue6F1WEg==}
+  '@stryker-mutator/instrumenter@10.3.0':
+    resolution: {integrity: sha512-PVCZCXF+jqbXQ7MWd3Xnw64kwMDOHTR7MI+9lhkmIDpe7l4xTBmguu+SVvIN87mXELt91PSjklV0OzF8ogI6Rg==}
     engines: {node: '>=22.0.0'}
 
-  '@stryker-mutator/util@10.1.1':
-    resolution: {integrity: sha512-Z0zDzsmhoSykE1gT3DvD1knFxySgNMfBlpSSs1j87kWvjEMfeMqfLOk0bqEPRg/rTFIUNSEXLZapxePUhZmfZA==}
+  '@stryker-mutator/util@10.3.0':
+    resolution: {integrity: sha512-zZyMORBLfPj254d5RUN4ACTboNA4MYK7RxPQJlA9DsuqtFYlizsg6t7fTKrApgohptxM9TAXTPpx8SsQErjiCg==}
 
-  '@stryker-mutator/vitest-runner@10.1.1':
-    resolution: {integrity: sha512-w/OmNt1vHD4Yeacy8Rxhl2Ue/9l662iyOW8XxM4rc9huixF6IySHW3cvhTs8JnMvG9tG7vS7ZZ52wUXx7xy1IQ==}
+  '@stryker-mutator/vitest-runner@10.3.0':
+    resolution: {integrity: sha512-ehyTHTfWRqvBTIZexfzt7pM8IyyWGiGRWOiBu3tJ7IF0YkoXX7SxOWQYX54ySbIHrONeYf+U2t4OBD7HJt89sA==}
     engines: {node: '>=22.0.0'}
     peerDependencies:
-      '@stryker-mutator/core': 10.1.1
+      '@stryker-mutator/core': 10.3.0
       vitest: '>=2.0.0'
 
   '@tybys/wasm-util@0.10.5':
@@ -2199,6 +2199,9 @@ packages:
     engines: {node: '>=6'}
     hasBin: true
 
+  jsonc-parser@3.3.1:
+    resolution: {integrity: sha512-HUgH65KyejrUFPvHFPbqOY0rsFip3Bo5wb4ngvdi1EpCYWUQDC5V+Y7mZws+DLkr4M//zQJoanu1SP+87Dv1oQ==}
+
   jwa@2.0.1:
     resolution: {integrity: sha512-hRF04fqJIP8Abbkq5NKGN0Bbr3JxlQ+qhZufXVr0DvujKy93ZCbXZMHDL4EOtodSbCWxOqR8MS1tXA5hwqCXDg==}
 
@@ -2288,8 +2291,8 @@ packages:
     resolution: {integrity: sha512-WkUDrojuJs0xkgGf2udWxa3yGBRxPtxUkB79i6aCZLRgc7PM8fZe9TosfPDcvEpQZbuFASnHYmRLBLUbmLOIIA==}
     engines: {node: '>= 12.0.0'}
 
-  lint-staged@17.7.0:
-    resolution: {integrity: sha512-Sd6NxkMgy7tSRicpCTSUWxnE6gIdAdaZvHGqo/AVlhkosx5YbN+TGAY5Vz8qMn/4KKTceXRQidrkYd6paMybRw==}
+  lint-staged@17.7.1:
+    resolution: {integrity: sha512-JdwpDBcnWeHQY1XLVQVErxcpt5ty2s0u4gAEQ36n8GuJIa32R6w9FDg6uRJlPHt9jPigKHpM/TQkpWqkTvxj5Q==}
     engines: {node: '>=22.22.1'}
     hasBin: true
 
@@ -2678,48 +2681,48 @@ packages:
     resolution: {integrity: sha512-ot0WnXS9fgdkgIcePe6RHNk1WA8+muPa6cSjeR3V8K27q9BB1rTE3R1p7Hv0z1ZyAc8s6Vvv8DIyWf681MAt0w==}
     engines: {node: '>= 0.4'}
 
-  syncpack-darwin-arm64@15.5.0:
-    resolution: {integrity: sha512-HIOoruMM93lrCxQZaSrpGmWabdGaOzc85/FwzpRl9JgfWlYFiHFTguguJSsLijhyFW44vPOrRddO83TcS7mX8w==}
+  syncpack-darwin-arm64@15.6.0:
+    resolution: {integrity: sha512-tcIl2Ax/RkvmTeOalMPdxbwERtow1jPYoOeZekQzifSIoUrA0E2lWxnXU+pT4Eu2a5gjGlIzu4ks0lhH5czp7Q==}
     cpu: [arm64]
     os: [darwin]
 
-  syncpack-darwin-x64@15.5.0:
-    resolution: {integrity: sha512-YTfvhrmuCc0jZUVadr42cQ+qez/anYcLZJ5f8g46Tgb+2tsZN9bQG3pgh5yhUeCUTb6kdt8wbckszRI2PneIKQ==}
+  syncpack-darwin-x64@15.6.0:
+    resolution: {integrity: sha512-PRXl3zUF3+dSqonUG+fWfYwFUqu1p1LLeiv6BQw/YDjJma/6HRn/MjMSvpy9iLJFcKIW1zChsljh+R9FlNcVFw==}
     cpu: [x64]
     os: [darwin]
 
-  syncpack-linux-arm64-musl@15.5.0:
-    resolution: {integrity: sha512-0U5FXV1zpS7l6RgozKlwrQxU3atqzUSNYvjxAsm/qqPfQGRzc1YhwMub6Uf094v4Z67meEl1LXa+6I2k1EzDxA==}
+  syncpack-linux-arm64-musl@15.6.0:
+    resolution: {integrity: sha512-blN3hUQ6pmumjLD/8cgX0qBu1+PJe+MLnikExlmQNn1iPu+C+ZlNm2qe28U+sRen5+6mrJw1dRazGRgfnpg6VA==}
     cpu: [arm64]
     os: [linux]
 
-  syncpack-linux-arm64@15.5.0:
-    resolution: {integrity: sha512-QTPKIkWSJDhWEMz20qVOJBEB8+sYCa5FQKEH1G+fEr3E93cSiDcD+jUM02cwfj5X6mky7EXdV/UoNyRsl6m7MA==}
+  syncpack-linux-arm64@15.6.0:
+    resolution: {integrity: sha512-B6Bo0EsQjYqJWYMkvteacTNHRAQ6BXOZIhXZ9AF3T3jCiXe/b52uMHMOpgJGwCRaj3+euBEvtVPAdFuHl0D2nQ==}
     cpu: [arm64]
     os: [linux]
 
-  syncpack-linux-x64-musl@15.5.0:
-    resolution: {integrity: sha512-Y/RfutD8asb5muHNzHzkYtZopDgU9iRplPb0fItu+7Ut+MG2JZmgGb4I1+EOQ9ckziFlMwY7DTVObACt4nzOIg==}
+  syncpack-linux-x64-musl@15.6.0:
+    resolution: {integrity: sha512-coLy2rgVU2FNLdc0vS8e8JH0NN4RII3ElT2dlFGOO9D8Ymt6YdsEGB++1BBAd8DB1sNbyCZFRF4UYST1RnZbWA==}
     cpu: [x64]
     os: [linux]
 
-  syncpack-linux-x64@15.5.0:
-    resolution: {integrity: sha512-mAT6tTgebjJrOiakzBJgdRNHxTNGwgyopY4BidUzZqe04RXaGEZ9ByS4eWXqIG8+n0dLWYxnebonUbXovZSnkw==}
+  syncpack-linux-x64@15.6.0:
+    resolution: {integrity: sha512-GYPV1ewNBYrwzHIx63WAmaWJFDW0+liuzh1owDCCqEZyRS0Xvz78FDFlHyr+CkLJSf2I/wHCw7v/u71b5VTjKQ==}
     cpu: [x64]
     os: [linux]
 
-  syncpack-windows-arm64@15.5.0:
-    resolution: {integrity: sha512-HO6rhJJ47l2IoyF7QGsQxyfJciEGZ2pSRaKDp8VkwsTBF8Io+c4CkeUBTd4MaOuKee3dlWVtad4xjjZHQ6hkdw==}
+  syncpack-windows-arm64@15.6.0:
+    resolution: {integrity: sha512-vghR2ltUJaPB9yhssVFZUsfAeRcakZIIH/OZIKHZeqxh7ULJLRPWcsTglYFL8sYLuvZcSau9YkePgt1aU5/sgg==}
     cpu: [arm64]
     os: [win32]
 
-  syncpack-windows-x64@15.5.0:
-    resolution: {integrity: sha512-2nKy7ZSlz57YlgWCyMeQj1I7/gVRTog1np8Pc1YoRPYS7zl4JKdhdzRSXezqVpga0nY//s+5SUdVa8EwPmfcBg==}
+  syncpack-windows-x64@15.6.0:
+    resolution: {integrity: sha512-/rBOfCzuFJXr70oTA0W4WVja35471NwZMOZQOvDo2kmacBrrW3kQBWlPrbBISBUVPlblAjII01gxmRXXTwHTMA==}
     cpu: [x64]
     os: [win32]
 
-  syncpack@15.5.0:
-    resolution: {integrity: sha512-MY/C9igDaHaPTEgs7vwkSlNO/MwetMcGv7KaEnloxs58gMWTKEhJhtk7YQVS21CWqq/y5SSvwcSo1RDHrn1c3w==}
+  syncpack@15.6.0:
+    resolution: {integrity: sha512-s3Pf/v4P7j34j+qkBYFQFCrrfi3W6rBAUiFgTYYytOGmgWXgUx3rBnRPz2vP6VsGiiIuHh93vuCWNSKmyHWOHg==}
     engines: {node: '>=14.17.0'}
     hasBin: true
 
@@ -4085,19 +4088,19 @@ snapshots:
 
   '@standard-schema/spec@1.1.0': {}
 
-  '@stryker-mutator/api@10.1.1':
+  '@stryker-mutator/api@10.3.0':
     dependencies:
       mutation-testing-metrics: 3.8.4
       mutation-testing-report-schema: 3.8.4
       tslib: 2.8.1
       typed-inject: 5.0.0
 
-  '@stryker-mutator/core@10.1.1(@types/node@26.6.12)':
+  '@stryker-mutator/core@10.3.0(@types/node@26.6.12)':
     dependencies:
       '@inquirer/prompts': 8.8.2(@types/node@26.6.12)
-      '@stryker-mutator/api': 10.1.1
-      '@stryker-mutator/instrumenter': 10.1.1
-      '@stryker-mutator/util': 10.1.1
+      '@stryker-mutator/api': 10.3.0
+      '@stryker-mutator/instrumenter': 10.3.0
+      '@stryker-mutator/util': 10.3.0
       ajv: 8.20.0
       chalk: 5.6.2
       commander: 14.0.3
@@ -4105,6 +4108,7 @@ snapshots:
       emoji-regex: 10.6.0
       execa: 9.6.1
       json-rpc-2.0: 1.8.1
+      jsonc-parser: 3.3.1
       lodash.groupby: 4.6.0
       minimatch: 10.2.6
       mutation-server-protocol: 0.4.1
@@ -4123,7 +4127,7 @@ snapshots:
     transitivePeerDependencies:
       - '@types/node'
 
-  '@stryker-mutator/instrumenter@10.1.1':
+  '@stryker-mutator/instrumenter@10.3.0':
     dependencies:
       '@babel/core': 8.0.10
       '@babel/generator': 8.0.10
@@ -4133,20 +4137,20 @@ snapshots:
       '@babel/preset-react': 8.0.1(@babel/core@8.0.10)
       '@babel/preset-typescript': 8.0.7(@babel/core@8.0.10)
       '@babel/traverse': 8.0.10
-      '@stryker-mutator/api': 10.1.1
-      '@stryker-mutator/util': 10.1.1
+      '@stryker-mutator/api': 10.3.0
+      '@stryker-mutator/util': 10.3.0
       angular-html-parser: 10.11.0
       semver: 7.8.6
       tslib: 2.8.1
       weapon-regex: 2.0.6
 
-  '@stryker-mutator/util@10.1.1': {}
+  '@stryker-mutator/util@10.3.0': {}
 
-  '@stryker-mutator/vitest-runner@10.1.1(@stryker-mutator/core@10.1.1(@types/node@26.6.12))(vitest@5.1.2)':
+  '@stryker-mutator/vitest-runner@10.3.0(@stryker-mutator/core@10.3.0(@types/node@26.6.12))(vitest@5.1.2)':
     dependencies:
-      '@stryker-mutator/api': 10.1.1
-      '@stryker-mutator/core': 10.1.1(@types/node@26.6.12)
-      '@stryker-mutator/util': 10.1.1
+      '@stryker-mutator/api': 10.3.0
+      '@stryker-mutator/core': 10.3.0(@types/node@26.6.12)
+      '@stryker-mutator/util': 10.3.0
       semver: 7.8.6
       tslib: 2.8.1
       vitest: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
@@ -4786,6 +4790,8 @@ snapshots:
 
   json5@2.2.3: {}
 
+  jsonc-parser@3.3.1: {}
+
   jwa@2.0.1:
     dependencies:
       buffer-equal-constant-time: 1.0.1
@@ -4864,7 +4870,7 @@ snapshots:
       lightningcss-win32-arm64-msvc: 1.33.0
       lightningcss-win32-x64-msvc: 1.33.0
 
-  lint-staged@17.7.0:
+  lint-staged@17.7.1:
     dependencies:
       picomatch: 4.0.7
       string-argv: 0.4.0
@@ -5238,40 +5244,40 @@ snapshots:
 
   supports-preserve-symlinks-flag@1.0.0: {}
 
-  syncpack-darwin-arm64@15.5.0:
+  syncpack-darwin-arm64@15.6.0:
     optional: true
 
-  syncpack-darwin-x64@15.5.0:
+  syncpack-darwin-x64@15.6.0:
     optional: true
 
-  syncpack-linux-arm64-musl@15.5.0:
+  syncpack-linux-arm64-musl@15.6.0:
     optional: true
 
-  syncpack-linux-arm64@15.5.0:
+  syncpack-linux-arm64@15.6.0:
     optional: true
 
-  syncpack-linux-x64-musl@15.5.0:
+  syncpack-linux-x64-musl@15.6.0:
     optional: true
 
-  syncpack-linux-x64@15.5.0:
+  syncpack-linux-x64@15.6.0:
     optional: true
 
-  syncpack-windows-arm64@15.5.0:
+  syncpack-windows-arm64@15.6.0:
     optional: true
 
-  syncpack-windows-x64@15.5.0:
+  syncpack-windows-x64@15.6.0:
     optional: true
 
-  syncpack@15.5.0:
+  syncpack@15.6.0:
     optionalDependencies:
-      syncpack-darwin-arm64: 15.5.0
-      syncpack-darwin-x64: 15.5.0
-      syncpack-linux-arm64: 15.5.0
-      syncpack-linux-arm64-musl: 15.5.0
-      syncpack-linux-x64: 15.5.0
-      syncpack-linux-x64-musl: 15.5.0
-      syncpack-windows-arm64: 15.5.0
-      syncpack-windows-x64: 15.5.0
+      syncpack-darwin-arm64: 15.6.0
+      syncpack-darwin-x64: 15.6.0
+      syncpack-linux-arm64: 15.6.0
+      syncpack-linux-arm64-musl: 15.6.0
+      syncpack-linux-x64: 15.6.0
+      syncpack-linux-x64-musl: 15.6.0
+      syncpack-windows-arm64: 15.6.0
+      syncpack-windows-x64: 15.6.0
 
   tapable@2.3.6: {}
 
